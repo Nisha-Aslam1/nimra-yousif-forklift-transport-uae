@@ -1,0 +1,1079 @@
+# MASTER DEVELOPMENT PROMPT — THAMRAT YOUSUF L.L.C.
+
+## PROJECT OVERVIEW
+
+Act as a senior full-stack software architect, award-winning UI/UX designer, SEO specialist, cybersecurity engineer, database architect, and professional web developer.
+
+Build a COMPLETE, PRODUCTION-READY, FULL-STACK BUSINESS WEBSITE for:
+
+**Company Name:** THAMRAT YOUSUF LIL NAQLIYAT L.L.C.  
+**Arabic Name:** ثمرة يوسف للنقليات ذ.م.م  
+**Official Domain:** https://thamratyousuf.com  
+**Industry:** Heavy Equipment Rental, Forklift Rental, Mobile Crane Rental, Heavy Machinery Rental, and Equipment Transportation.  
+**Market:** United Arab Emirates (UAE), all Emirates.  
+**Availability:** 24 hours / 7 days.  
+**WhatsApp / Phone:** +971561758692  
+**Contact Person Reference:** Malik Sahab.
+
+This is a REAL BUSINESS WEBSITE, not a demo, mockup, static prototype, or landing-page-only project.
+
+Build all frontend, backend, database integrations, customer booking functionality, admin dashboard, security systems, image management, and SEO infrastructure.
+
+Do not stop after creating the homepage. Implement every page and functional feature.
+
+---
+
+# 1. DESIGN AND BRAND IDENTITY
+
+Create an exceptionally premium, modern, international-standard industrial corporate website.
+
+The website must look like a professional UAE heavy machinery and logistics company.
+
+### Brand colors
+
+- Industrial Burgundy / Red: #A9212A
+- Deep Charcoal: #191919
+- Black: #101010
+- White: #FFFFFF
+- Industrial Orange: #F28C28
+- Light Gray: #F4F5F6
+
+Use red for important brand accents, charcoal for premium sections, orange for highlights and white for clean content areas.
+
+### Design requirements
+
+- Premium industrial visual identity.
+- Large, professional machinery photography.
+- Strong typography and excellent readability.
+- Modern navigation and carefully structured layouts.
+- Elegant transitions and subtle animations.
+- Professional hover interactions.
+- High-quality buttons and cards.
+- Spacious and consistent layouts.
+- Beautiful responsive mobile navigation.
+- Floating WhatsApp contact button.
+- Sticky header with clear calls to action.
+- Professional footer.
+- No generic template appearance.
+- No excessive animations or distracting effects.
+
+Use Lucide icons consistently.
+
+The complete experience must be polished on mobile, tablet, laptop, and large desktop screens.
+
+---
+
+# 2. TECHNOLOGY STACK
+
+Use a maintainable, production-ready architecture.
+
+### Frontend
+- React
+- TypeScript
+- Tailwind CSS
+- React Router
+- Lucide React
+- Reusable components
+- Accessible HTML and forms
+
+### Backend
+- Node.js server runtime.
+- Secure server-side API routes.
+- Server-side validation.
+- Centralized error handling.
+- Environment-based configuration.
+
+### Database
+Use Supabase PostgreSQL.
+
+### Authentication
+Use Supabase Auth for administrators only.
+
+### File Storage
+Use Supabase Storage for:
+- Machinery images.
+- Gallery images.
+- Category images.
+- Company assets.
+
+### Important
+
+Do not expose Supabase service-role keys, database credentials, private API keys, or other secrets in browser JavaScript.
+
+All privileged database operations must run through secure server-side code.
+
+Never use localStorage as the primary database for bookings, inquiries, or machinery.
+
+The application must have persistent real data.
+
+---
+
+# 3. COMPLETE WEBSITE PAGES
+
+Build the following complete pages:
+
+1. Home
+2. About Us
+3. Our Machinery
+4. Machinery Details
+5. Forklift Rental
+6. Mobile Crane Rental
+7. Heavy Equipment Rental
+8. Heavy Machinery Transportation
+9. Our Services
+10. Request a Quote
+11. Book Machinery
+12. Contact Us
+13. Frequently Asked Questions
+14. Privacy Policy
+15. Terms and Conditions
+16. Booking Confirmation
+
+Every page must have real navigation, working links, relevant content, proper metadata, and responsive layouts.
+
+---
+
+# 4. HOMEPAGE DESIGN
+
+Create an exceptional homepage.
+
+### Announcement bar
+
+Display:
+
+"24/7 HEAVY MACHINERY RENTAL & TRANSPORTATION SERVICES ACROSS ALL UAE EMIRATES"
+
+### Header
+
+Include:
+- Company logo.
+- Home.
+- About Us.
+- Machinery.
+- Services.
+- Contact.
+- Language switcher.
+- Request a Quote button.
+- Book Now button.
+
+### Hero section
+
+Use a powerful, premium industrial machinery image.
+
+Headline:
+
+"POWERING YOUR PROJECTS WITH RELIABLE HEAVY MACHINERY"
+
+Supporting text:
+
+"Your trusted partner for forklift rental, mobile crane rental, heavy equipment, and machinery transportation across the United Arab Emirates. Reliable service, professional support, and availability around the clock."
+
+Primary CTA: Explore Our Machinery.
+
+Secondary CTA: Request a Quote.
+
+Additional CTA: WhatsApp Us.
+
+Show a 24/7 service badge.
+
+### Trust / service highlights
+
+Display:
+- 24/7 Availability.
+- UAE-Wide Service Coverage.
+- Multiple Machinery Categories.
+- Direct Booking and Quotations.
+
+Do not invent customer counts, years of experience, certifications, awards, or performance statistics.
+
+### Machinery categories
+
+Create premium cards for:
+
+1. Forklifts.
+2. Mobile Cranes.
+3. Heavy Equipment.
+4. Industrial Machinery.
+5. Machinery Transportation.
+
+Every card should have:
+- High-quality image.
+- Category name.
+- Short professional description.
+- View Machinery button.
+- Request Rental button.
+
+### Why Choose Us
+
+Use honest, service-focused content:
+- Round-the-clock availability.
+- Multiple equipment categories.
+- UAE-wide service coverage.
+- Direct customer communication.
+- Rental inquiry assistance.
+- Professional business presentation.
+
+Do not claim certifications or guarantees without verified evidence.
+
+### How It Works
+
+Show four simple steps:
+
+1. Choose your required machinery.
+2. Submit your booking request.
+3. Our team reviews your requirements.
+4. Receive confirmation and quotation.
+
+### Final CTA
+
+"NEED MACHINERY FOR YOUR NEXT PROJECT?"
+
+Buttons:
+- Book Machinery.
+- Contact Us on WhatsApp.
+
+---
+
+# 5. MACHINERY CATALOGUE
+
+Build a complete dynamic machinery catalogue connected to Supabase.
+
+### Initial categories
+
+FORKLIFTS:
+- 3 Ton Forklift.
+- 5 Ton Forklift.
+- 7 Ton Forklift.
+- 10 Ton Forklift.
+
+MOBILE CRANES:
+- Different crane types and capacities, configurable by the administrator.
+
+OTHER MACHINERY:
+- Heavy machinery.
+- Industrial equipment.
+- Other equipment added by the administrator.
+
+TRANSPORTATION:
+- Heavy machinery transportation services.
+
+Important: Only display equipment and specifications that have been verified or entered by the company administrator.
+
+### Machinery listing cards
+
+Each machinery card should include:
+- Professional image.
+- Machinery name.
+- Category.
+- Capacity.
+- Model, when available.
+- Key specifications.
+- Availability status, when maintained by the admin.
+- View Details.
+- Book This Machinery.
+
+### Filters
+
+Implement:
+- Category filter.
+- Capacity filter.
+- Machinery search.
+- Availability filter.
+- Sorting.
+
+### Machinery details page
+
+Display:
+- Large image gallery.
+- Machinery name.
+- Description.
+- Capacity.
+- Technical specifications.
+- Rental terms, if supplied.
+- Availability status.
+- Related machinery.
+- Request Rental button.
+- WhatsApp Inquiry button.
+
+Do not invent prices, technical specifications, models, or availability.
+
+---
+
+# 6. REAL ONLINE BOOKING SYSTEM
+
+This is one of the most important features.
+
+Customers must be able to submit genuine rental booking requests through the website.
+
+Build a complete booking process.
+
+### Booking form
+
+Required fields:
+
+1. Customer Full Name.
+2. Company Name (optional).
+3. Phone Number.
+4. WhatsApp Number.
+5. Email Address (optional).
+6. Select Machinery Category.
+7. Select Specific Machinery.
+8. Required Capacity.
+9. Rental Start Date.
+10. Rental Duration.
+11. Rental Type:
+   - Daily.
+   - Weekly.
+   - Monthly.
+   - Custom Duration.
+12. UAE Emirate:
+   - Abu Dhabi.
+   - Dubai.
+   - Sharjah.
+   - Ajman.
+   - Umm Al Quwain.
+   - Ras Al Khaimah.
+   - Fujairah.
+13. Delivery / Project Location.
+14. Operator Required: Yes / No / To Be Discussed.
+15. Additional Requirements.
+16. Privacy Policy Acceptance.
+
+### Booking functionality
+
+- Validate all required fields.
+- Validate UAE phone number formats appropriately.
+- Validate dates and prevent past rental start dates.
+- Display helpful field-level error messages.
+- Show loading states.
+- Prevent accidental duplicate submissions.
+- Save the booking in Supabase.
+- Generate a unique booking reference.
+- Display a successful submission confirmation.
+- Provide the customer with a WhatsApp follow-up option.
+- Notify administrators through a configurable email notification service.
+
+### IMPORTANT BOOKING RULE
+
+Submitting a booking is a RENTAL REQUEST, not an automatically confirmed reservation.
+
+The administrator must review equipment availability, rental dates, price, transportation, and other requirements before confirming the booking.
+
+Never show an invented availability confirmation or invented price.
+
+### Booking statuses
+
+- New Request.
+- Under Review.
+- Quotation Sent.
+- Confirmed.
+- In Progress.
+- Completed.
+- Cancelled.
+
+Customers should receive a clear message:
+
+"Your rental request has been received. Our team will review your requirements and contact you to confirm availability and pricing."
+
+### Booking reference
+
+Generate unique references, for example:
+
+TY-2026-000001
+
+Implement collision-safe reference generation on the server.
+
+---
+
+# 7. WHATSAPP BOOKING INTEGRATION
+
+Official WhatsApp business contact:
+
++971561758692
+
+Use this WhatsApp URL:
+
+https://wa.me/971561758692
+
+Implement:
+
+- Floating WhatsApp button on all public pages.
+- WhatsApp button on machinery cards.
+- WhatsApp button on machinery detail pages.
+- WhatsApp button on contact page.
+- WhatsApp booking follow-up button after successful website submission.
+
+### WhatsApp booking message
+
+Generate a properly URL-encoded message containing:
+
+THAMRAT YOUSUF L.L.C. — RENTAL REQUEST
+
+Booking Reference: [Generated Reference]
+
+Customer Name: [Customer Name]
+
+Machinery: [Selected Machinery]
+
+Capacity: [Selected Capacity]
+
+Rental Duration: [Selected Duration]
+
+Start Date: [Selected Date]
+
+Emirate: [Selected Emirate]
+
+Project Location: [Project Location]
+
+Additional Requirements: [Requirements]
+
+Please contact me regarding availability and rental quotation.
+
+### IMPORTANT
+
+First save the booking in the database.
+
+Then provide the WhatsApp follow-up link.
+
+WhatsApp must open in a new tab or the official WhatsApp application.
+
+Do not falsely claim that a WhatsApp message has been sent automatically. The customer must press Send.
+
+---
+
+# 8. ADMIN DASHBOARD
+
+Build a complete, secure admin dashboard.
+
+Route: /admin
+
+Do not expose the dashboard to unauthenticated users.
+
+### Admin authentication
+
+- Secure login.
+- Logout.
+- Password reset.
+- Session management.
+- Protected admin routes.
+- Role-based authorization.
+- No public administrator registration.
+- No hardcoded default admin password.
+
+Use Supabase Auth and secure server-side authorization.
+
+### Dashboard overview
+
+Display:
+- Total Bookings.
+- New Requests.
+- Pending Requests.
+- Confirmed Bookings.
+- Completed Bookings.
+- Total Machinery.
+- Recent Inquiries.
+
+### Machinery Management
+
+Administrators can:
+
+- Add machinery.
+- Edit machinery.
+- Delete machinery.
+- Upload multiple images.
+- Change machinery category.
+- Update capacity.
+- Update specifications.
+- Edit descriptions.
+- Change availability.
+- Publish or unpublish machinery.
+- Manage image gallery.
+- Set rental prices only when officially provided.
+
+### Booking Management
+
+Administrators can:
+
+- View all booking requests.
+- Search by reference.
+- Filter by status.
+- Filter by machinery.
+- View customer information.
+- View requested dates.
+- Update booking status.
+- Add internal notes.
+- Add quotations.
+- Record confirmed rental details.
+- Cancel requests.
+- Export booking records to CSV.
+
+### Content Management
+
+Administrators can manage:
+- Homepage content.
+- About Us.
+- Services.
+- Contact details.
+- Machinery descriptions.
+- SEO titles and descriptions.
+- Gallery.
+- English and Arabic content.
+
+### Inquiry Management
+
+Display all contact form inquiries.
+
+Allow administrators to:
+- View inquiries.
+- Mark inquiries as read.
+- Add internal notes.
+- Change inquiry status.
+- Archive inquiries.
+
+---
+
+# 9. BILINGUAL ENGLISH AND ARABIC WEBSITE
+
+Implement complete English and Arabic localization.
+
+Default language: English.
+
+Second language: Arabic.
+
+Include a clear EN / AR language switcher.
+
+Arabic requirements:
+
+- Proper RTL direction.
+- Arabic typography.
+- Correct alignment.
+- Reversed navigation where appropriate.
+- Right-to-left forms.
+- Correct button and icon positioning.
+- Proper Arabic spacing.
+- Fully translated navigation.
+- Fully translated booking forms.
+- Translated machinery categories.
+- Translated confirmation messages.
+- Translated SEO metadata.
+
+Company name:
+
+ثمرة يوسف للنقليات ذ.م.م
+
+English:
+
+THAMRAT YOUSUF LIL NAQLIYAT L.L.C.
+
+Do not use automatic machine translation for important customer-facing Arabic without reviewing it for correct business terminology.
+
+Persist language preference appropriately.
+
+---
+
+# 10. PROFESSIONAL MACHINERY PHOTOGRAPHY
+
+The client has specifically requested professional machinery pictures sourced from Google.
+
+The website must have visually impressive, authentic industrial machinery photography.
+
+### Image research keywords
+
+Search for:
+
+- HELI forklift industrial equipment.
+- 3 ton forklift rental.
+- 5 ton forklift UAE.
+- 7 ton forklift industrial.
+- 10 ton heavy duty forklift.
+- Mobile hydraulic crane UAE.
+- All terrain mobile crane.
+- Truck mounted crane.
+- Heavy equipment transportation truck.
+- Industrial machinery rental UAE.
+- Construction equipment rental.
+
+### Image quality
+
+Use:
+- High-resolution photography.
+- Authentic industrial machinery.
+- Realistic professional environments.
+- Clean compositions.
+- Landscape hero images.
+- Properly optimized card thumbnails.
+- Consistent image quality.
+
+### Copyright and licensing
+
+Google Images is a discovery tool, not a free image library.
+
+Use Google Images with the Usage Rights filter, and verify each image's actual commercial-use license with the original source.
+
+You may also use properly licensed commercial stock photography and manufacturer media when permitted.
+
+Do not download or reproduce copyrighted competitor website photographs without permission.
+
+Do not hotlink random Google Images thumbnails.
+
+Store approved images in Supabase Storage or the project's properly managed public assets.
+
+Use descriptive filenames and meaningful alt text.
+
+Keep an image-source and license-attribution record where required.
+
+### Image authenticity
+
+Do not present generic stock images as photographs of the company's actual fleet.
+
+Use labels such as illustrative machinery images where appropriate until the client provides actual fleet photographs.
+
+When the client uploads original machinery photos, prioritize those images.
+
+Do not create fake company logos, vehicle branding, certificates, or machine specifications.
+
+---
+
+# 11. COMPLETE SEO IMPLEMENTATION
+
+Build SEO into the actual application architecture.
+
+SEO must not be limited to adding keywords to the homepage.
+
+### Target market
+
+United Arab Emirates.
+
+### Primary keywords
+
+- Forklift Rental UAE.
+- Forklift Rental Dubai.
+- Forklift Rental Abu Dhabi.
+- Mobile Crane Rental UAE.
+- Crane Rental Dubai.
+- Heavy Equipment Rental UAE.
+- Heavy Machinery Rental UAE.
+- Machinery Transportation UAE.
+- Industrial Equipment Rental UAE.
+
+Use relevant terms naturally.
+
+Do not keyword-stuff.
+
+### SEO pages
+
+Create individual, substantial, useful pages:
+
+/forklift-rental-uae/
+/3-ton-forklift-rental/
+/5-ton-forklift-rental/
+/7-ton-forklift-rental/
+/10-ton-forklift-rental/
+/mobile-crane-rental-uae/
+/heavy-equipment-rental-uae/
+/heavy-machinery-transportation/
+/services/
+/about-us/
+/contact/
+
+Only publish individual location pages when the company genuinely serves that location and the page contains unique, useful information.
+
+Do not create mass-produced doorway pages.
+
+### Technical SEO
+
+Implement:
+
+- Server-side rendering or static pre-rendering for public SEO pages.
+- Unique title tags.
+- Unique meta descriptions.
+- Semantic HTML5.
+- One clear primary H1 per page.
+- Proper heading hierarchy.
+- Canonical URLs.
+- XML sitemap.
+- robots.txt.
+- Google-friendly internal linking.
+- Breadcrumb navigation.
+- Open Graph metadata.
+- Social sharing metadata.
+- Image alt attributes.
+- Descriptive image filenames.
+- Mobile-first indexing compatibility.
+- Clean URLs.
+- HTTPS.
+- Custom 404 page.
+- Redirect handling.
+- Proper indexing directives.
+
+### Structured data
+
+Implement valid JSON-LD structured data where appropriate:
+
+- Organization.
+- LocalBusiness, only with verified business information.
+- Service.
+- BreadcrumbList.
+- WebSite.
+
+Use accurate information only.
+
+Never invent:
+- Office address.
+- Customer ratings.
+- Reviews.
+- Prices.
+- Geographic coordinates.
+- Opening hours beyond confirmed information.
+
+### SEO metadata examples
+
+Homepage title:
+
+"Thamrat Yousuf L.L.C. | Forklift & Crane Rental UAE"
+
+Homepage description:
+
+"Looking for forklift rental, mobile crane rental or heavy machinery transportation in the UAE? Contact Thamrat Yousuf L.L.C. for 24-hour service across all Emirates."
+
+Create separate, professionally written metadata for every page and both languages.
+
+### Search engine tools
+
+Prepare the site for:
+
+- Google Search Console.
+- Google Analytics 4, with consent-aware configuration where applicable.
+- Google Business Profile.
+- Bing Webmaster Tools.
+
+Generate a valid sitemap at:
+
+https://thamratyousuf.com/sitemap.xml
+
+Do not claim that Google indexing or Search Console verification has been completed until the owner actually performs those steps.
+
+---
+
+# 12. SECURITY REQUIREMENTS
+
+Security is mandatory.
+
+Implement:
+
+- Server-side validation using a schema validation library.
+- Database Row Level Security.
+- Secure administrator authorization.
+- Least-privilege database access.
+- Secure session handling.
+- Rate limiting for booking and contact endpoints.
+- Spam prevention.
+- Honeypot field or appropriate CAPTCHA integration.
+- Input sanitization.
+- SQL injection protection through parameterized queries.
+- XSS prevention.
+- CSRF protection where applicable.
+- Secure HTTP headers.
+- Strict CORS configuration.
+- Safe file upload validation.
+- MIME type verification.
+- File size limits.
+- Safe image handling.
+- No public access to private customer information.
+- No public access to internal admin notes.
+- No service-role keys in frontend code.
+- No secrets in GitHub.
+- Proper error handling without exposing stack traces.
+
+### Database permissions
+
+Anonymous visitors may:
+- View published machinery.
+- Submit valid booking requests.
+- Submit contact inquiries.
+
+Anonymous visitors must NOT:
+- Read all customer bookings.
+- Read private customer data.
+- Edit or delete machinery.
+- Access admin dashboard data.
+- Change booking statuses.
+- Access internal notes.
+
+Only authorized administrators can perform privileged operations.
+
+Create and test proper Supabase RLS policies.
+
+---
+
+# 13. DATABASE DESIGN
+
+Create proper SQL migrations and database tables.
+
+### Tables
+
+1. profiles
+2. machinery_categories
+3. machinery
+4. machinery_images
+5. bookings
+6. booking_status_history
+7. inquiries
+8. site_settings
+9. content_pages
+10. admin_activity_logs
+
+### Important fields
+
+Machinery:
+- id
+- name_en
+- name_ar
+- slug
+- category_id
+- capacity
+- model
+- description_en
+- description_ar
+- specifications
+- main_image
+- gallery
+- availability_status
+- published
+- created_at
+- updated_at
+
+Bookings:
+- id
+- booking_reference
+- customer_name
+- company_name
+- phone
+- whatsapp
+- email
+- machinery_id
+- machinery_category
+- capacity
+- rental_start_date
+- rental_duration
+- rental_type
+- emirate
+- project_location
+- operator_required
+- additional_requirements
+- booking_status
+- admin_notes
+- created_at
+- updated_at
+
+Create indexes, foreign keys, constraints, and appropriate access policies.
+
+Do not store sensitive information unnecessarily.
+
+Use database migrations rather than undocumented manual database changes.
+
+---
+
+# 14. PERFORMANCE AND USER EXPERIENCE
+
+Optimize the complete website.
+
+Implement:
+
+- Responsive image formats such as WebP or AVIF where supported.
+- Lazy loading for below-the-fold images.
+- Optimized hero image loading.
+- Responsive image sizes.
+- Code splitting.
+- Efficient database queries.
+- Pagination for large machinery catalogues.
+- Caching of public content where appropriate.
+- Loading skeletons.
+- Empty states.
+- Error states.
+- Success notifications.
+- Accessible keyboard navigation.
+- Proper focus indicators.
+- Form accessibility.
+
+Target strong Core Web Vitals and excellent PageSpeed performance.
+
+Do not sacrifice accessibility or image quality just to improve a performance score.
+
+---
+
+# 15. CONTACT PAGE
+
+Display:
+
+Company: THAMRAT YOUSUF LIL NAQLIYAT L.L.C.
+
+Arabic: ثمرة يوسف للنقليات ذ.م.م
+
+Phone: +971 56 175 8692
+
+WhatsApp: +971 56 175 8692
+
+Availability: 24/7
+
+Service Area: All Emirates, United Arab Emirates.
+
+Include:
+- Click-to-call.
+- Direct WhatsApp.
+- Contact form.
+- Request a Quote.
+- Machinery booking CTA.
+
+Do not invent an email address or street address.
+
+Make missing company details editable in the admin dashboard.
+
+---
+
+# 16. EMAIL NOTIFICATIONS
+
+Build an email notification system using a configurable transactional email provider.
+
+Use server-side environment secrets.
+
+Send administrator notifications for:
+- New bookings.
+- New contact inquiries.
+- Booking status changes, where appropriate.
+
+If customer email is provided and a verified sending domain is configured, send booking acknowledgement emails.
+
+Do not pretend an email was sent when the provider has not confirmed success.
+
+Booking creation must not fail just because an optional email provider is temporarily unavailable.
+
+Record notification delivery status and errors safely.
+
+---
+
+# 17. TESTING AND QUALITY ASSURANCE
+
+Before declaring the project complete, perform real checks.
+
+Test:
+
+1. Homepage navigation.
+2. All public pages.
+3. English language.
+4. Arabic language and RTL.
+5. Machinery search.
+6. Machinery filtering.
+7. Machinery detail pages.
+8. Booking form validation.
+9. Booking database insertion.
+10. Unique booking references.
+11. WhatsApp message generation.
+12. Contact form database insertion.
+13. Admin authentication.
+14. Unauthorized dashboard access.
+15. Machinery creation.
+16. Machinery editing.
+17. Machinery deletion.
+18. Image uploads.
+19. Booking status updates.
+20. Database RLS policies.
+21. Mobile responsiveness.
+22. SEO metadata.
+23. Sitemap.
+24. robots.txt.
+25. Broken links.
+26. Error handling.
+27. Performance.
+
+Fix all identified critical issues.
+
+Do not use fake success messages.
+
+Do not use hardcoded sample bookings as real customer data.
+
+---
+
+# 18. DEPLOYMENT AND DOMAIN CONFIGURATION
+
+Prepare the application for deployment to the official domain:
+
+https://thamratyousuf.com
+
+Provide:
+
+- Complete project source code.
+- Proper package.json.
+- Environment variable template.
+- Supabase SQL migrations.
+- Database setup instructions.
+- Supabase Storage setup.
+- Admin account setup instructions.
+- Production build configuration.
+- Deployment instructions.
+- Domain DNS configuration instructions.
+- HTTPS setup instructions.
+- Google Search Console setup instructions.
+- Sitemap submission instructions.
+
+Use environment variables for all credentials.
+
+Do not assume the domain, database, email provider, or hosting is already connected.
+
+Make it possible to deploy the application using a documented production process.
+
+---
+
+# 19. FINAL EXECUTION INSTRUCTIONS
+
+Work as a real software development team.
+
+Build the complete project, not just a visual preview.
+
+Important rules:
+
+1. Start with the complete project architecture.
+2. Build all public pages.
+3. Build the actual database schema.
+4. Implement the real booking API.
+5. Implement WhatsApp integration.
+6. Build the secure admin dashboard.
+7. Implement bilingual localization.
+8. Implement the complete SEO infrastructure.
+9. Test the complete application.
+10. Fix bugs before declaring completion.
+
+Do not replace functional features with buttons that do nothing.
+
+Do not use fake database operations.
+
+Do not store bookings only in browser memory.
+
+Do not expose secret keys.
+
+Do not invent business facts.
+
+If a third-party integration requires credentials, create the integration correctly and clearly identify the exact environment variables and setup steps needed.
+
+If a feature cannot be completed without external credentials, explain that dependency instead of pretending it works.
+
+Keep the architecture clean, modular, scalable, and maintainable.
+
+### FINAL ACCEPTANCE CRITERIA
+
+The project is complete only when:
+
+- The public website works.
+- All navigation works.
+- English and Arabic both work.
+- The booking form saves real database records.
+- Customers can follow up through WhatsApp.
+- Administrators can securely log in.
+- Administrators can manage machinery and bookings.
+- Image uploads work.
+- Database permissions are tested.
+- SEO metadata and sitemap are implemented.
+- Mobile and desktop layouts work.
+- Production setup is documented.
+
+**Build THAMRAT YOUSUF L.L.C. as a premium, secure, SEO-focused, bilingual UAE heavy machinery rental and transportation platform.**
