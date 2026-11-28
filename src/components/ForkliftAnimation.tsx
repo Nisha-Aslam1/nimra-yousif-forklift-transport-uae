@@ -620,7 +620,7 @@ export const ForkliftAnimation: React.FC = () => {
       ctx.fillStyle = turretGrad;
       ctx.fillRect(538, 278, 56, 58);
 
-      // 35T Heavy Counterweight Block
+      // 10T Heavy Counterweight Block
       ctx.fillStyle = '#0f172a';
       ctx.fillRect(594, 274, 48, 62);
       ctx.strokeStyle = '#334155';
@@ -629,7 +629,7 @@ export const ForkliftAnimation: React.FC = () => {
       ctx.fillStyle = '#fbbf24';
       ctx.font = '900 7.5px monospace';
       ctx.textAlign = 'center';
-      ctx.fillText('75T SPEC', 618, 308);
+      ctx.fillText('10T SPEC', 618, 308);
 
       // Panoramic Crane Operator Cabin
       ctx.fillStyle = '#0f172a';

@@ -41,19 +41,19 @@ const EMIRATES = [
 ];
 
 const QUICK_TOPICS_EN = [
-  'Forklift Rental (1T–52T)',
+  'Forklift Rental (1T–10T)',
   'Mobile Crane / Pickup Crane',
   'Forklift Repair & Maintenance',
   'Buy / Sell Used Forklift',
-  'Lowbed / 24/7 Recovery'
+  'Transport / 24/7 Recovery'
 ];
 
 const QUICK_TOPICS_AR = [
-  'إيجار رافعة شوكية (1–52 طن)',
+  'إيجار رافعة شوكية (1–10 طن)',
   'رافعة متنقلة / بيك أب كرين',
   'إصلاح وصيانة الرافعات',
   'شراء / بيع رافعة مستعملة',
-  'لوبيد / خدمات ريكفري 24/7'
+  'نقل ومقطورات / خدمات ريكفري 24/7'
 ];
 
 export const LiveChatWidget: React.FC = () => {
@@ -74,7 +74,7 @@ export const LiveChatWidget: React.FC = () => {
   const [visitorName, setVisitorName] = useState('');
   const [visitorPhone, setVisitorPhone] = useState('');
   const [emirate, setEmirate] = useState('Dubai');
-  const [equipmentInterest, setEquipmentInterest] = useState('Forklift Rental (1T–52T)');
+  const [equipmentInterest, setEquipmentInterest] = useState('Forklift Rental (1T–10T)');
   const [initialMessage, setInitialMessage] = useState('');
   const [starting, setStarting] = useState(false);
   const [formError, setFormError] = useState('');

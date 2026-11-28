@@ -196,10 +196,10 @@ export const Booking: React.FC = () => {
                   onChange={handleChange}
                   className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-slate-900 focus:outline-none focus:border-[#A9212A] focus:bg-white text-sm transition-colors"
                 >
-                  <option value="forklifts">{lang === 'ar' ? 'رافعات شوكية (1 - 52 طن)' : 'Forklifts (1T – 52T)'}</option>
-                  <option value="cranes">{lang === 'ar' ? 'الكرينات وبيك أب كرين (2 - 250 طن)' : 'Cranes & Pickup Cranes (2T – 250T)'}</option>
+                  <option value="forklifts">{lang === 'ar' ? 'رافعات شوكية (1 - 10 طن)' : 'Forklifts (1T – 10T)'}</option>
+                  <option value="cranes">{lang === 'ar' ? 'الكرينات وبيك أب كرين (حتى 10 طن)' : 'Cranes & Pickup Cranes (Up to 10T)'}</option>
                   <option value="earthmoving">{lang === 'ar' ? 'معدات الرفع والحفر (بوبكات، بوم ليفت، تلي هاندلر)' : 'Access & Earthmoving (Bobcat, Boomlift, JCB)'}</option>
-                  <option value="transport">{lang === 'ar' ? 'لوبيد، تريلا، بيك أب وريكفري (3 - 15 طن)' : 'Lowbed, Pickup & Recovery (3T – 100T)'}</option>
+                  <option value="transport">{lang === 'ar' ? 'مقطورات، بيك أب وريكفري (3 - 10 طن)' : 'Trailers, Pickup & Recovery (3T – 10T)'}</option>
                   <option value="repair">{lang === 'ar' ? 'طلب صيانة وإصلاح رافعات شوكية' : 'Forklift Repair & Maintenance Service'}</option>
                   <option value="buy-sell">{lang === 'ar' ? 'بيع أو شراء رافعة شوكية مستعملة' : 'Used Forklift Buy / Sell Valuation'}</option>
                 </select>
@@ -212,7 +212,7 @@ export const Booking: React.FC = () => {
                 <input
                   type="text"
                   name="capacity"
-                  placeholder={lang === 'ar' ? 'مثال: رافعة شوكية 10 طن أو ريكفري 15 طن' : 'e.g. 10 Ton Forklift, Bobcat, or 50T Lowbed'}
+                  placeholder={lang === 'ar' ? 'مثال: رافعة شوكية 7 طن أو ريكفري 10 طن' : 'e.g. 7 Ton Forklift, Bobcat, or 10T Recovery'}
                   value={formData.capacity}
                   onChange={handleChange}
                   className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-slate-900 placeholder-slate-400 focus:outline-none focus:border-[#A9212A] focus:bg-white text-sm transition-colors"

@@ -27,12 +27,12 @@ export const ForkliftRental: React.FC = () => {
               FORKLIFT · Nimra Yousif
             </span>
             <h1 className="text-3xl sm:text-5xl font-extrabold text-slate-900 tracking-tight leading-tight">
-              {lang === 'ar' ? 'تأجير الرافعات الشوكية في الإمارات (1–52 طن)' : 'Forklift Rental UAE (1T – 52T)'}
+              {lang === 'ar' ? 'تأجير الرافعات الشوكية في الإمارات (1–10 طن)' : 'Forklift Rental UAE (1T – 10T)'}
             </h1>
             <p className="text-slate-600 text-base leading-relaxed">
               {lang === 'ar'
-                ? 'توفر رافعات شوكية – نمرة يوسف منذ عام 2000 رافعات شوكية ديزل وكهربائية بسعات من 1 طن حتى 52 طن (7، 10، 15، 20، 25 طن) للإيجار اليومي والأسبوعي والشهري 24/7 في دبي وأبوظبي والعين وجميع الإمارات.'
-                : 'Since 2000, FORKLIFT – Nimra Yousif offers inspected diesel and electric forklifts from 1T, 7T, 10T, 15T, 20T, 25T up to 52 Ton capacity. Available for daily, weekly, and monthly rental 24/7 across Dubai, Abu Dhabi, Sharjah, Al Ain, and all Emirates.'}
+                ? 'توفر رافعات شوكية – نمرة يوسف منذ عام 2000 رافعات شوكية ديزل وكهربائية بسعات من 1 طن حتى 10 طن (بما فيها 2.5، 3، 5، 7، و10 طن) للإيجار اليومي والأسبوعي والشهري 24/7 في دبي وأبوظبي والعين وجميع الإمارات.'
+                : 'Since 2000, FORKLIFT – Nimra Yousif offers inspected diesel and electric forklifts from 1T, 2.5T, 3T, 5T, 7T up to 10 Ton capacity. Available for daily, weekly, and monthly rental 24/7 across Dubai, Abu Dhabi, Sharjah, Al Ain, and all Emirates.'}
             </p>
             <div className="flex flex-wrap gap-3.5 pt-2">
               <Link
@@ -54,7 +54,7 @@ export const ForkliftRental: React.FC = () => {
           <div className="rounded-xl overflow-hidden border border-slate-200 aspect-[4/3] bg-slate-100">
             <img
               src="/images/fleet/forklift-25-ton.jpg"
-              alt="Forklift Rental UAE 1T to 52T – Nimra Yousif"
+              alt="Forklift Rental UAE 1T to 10T – Nimra Yousif"
               referrerPolicy="no-referrer"
               className="w-full h-full object-cover"
             />
@@ -64,9 +64,9 @@ export const ForkliftRental: React.FC = () => {
         {/* Forklift Models List */}
         <div className="space-y-8">
           <div className="text-center max-w-2xl mx-auto space-y-2">
-            <h2 className="text-3xl font-extrabold text-slate-900 tracking-tight">Available Forklift Fleet (1T – 52T)</h2>
+            <h2 className="text-3xl font-extrabold text-slate-900 tracking-tight">Available Forklift Fleet (1T – 10T)</h2>
             <p className="text-slate-600 text-sm">
-              Choose from our warehouse forklifts, 7T, 10T, 15T, 20T, and 25T–52T heavy diesel fleet.
+              Choose from our warehouse forklifts, electric models, 3T, 5T, 7T, and 10T heavy industrial fleet.
             </p>
           </div>
 

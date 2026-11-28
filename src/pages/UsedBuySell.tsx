@@ -8,7 +8,7 @@ export const UsedBuySell: React.FC = () => {
 
   const inventoryHighlights = [
     {
-      title: lang === 'ar' ? 'رافعات شوكية مستعملة مفحوصة (2–52 طن)' : 'Inspected Used Forklifts (2T – 52T)',
+      title: lang === 'ar' ? 'رافعات شوكية مستعملة مفحوصة (1–10 طن)' : 'Inspected Used Forklifts (1T – 10T)',
       image: '/images/fleet/forklift-10-ton.jpg',
       meta: lang === 'ar' ? 'جاهزة للعمل الفوري' : 'Tested & Ready for Delivery',
       desc:

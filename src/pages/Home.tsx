@@ -21,13 +21,13 @@ export const Home: React.FC = () => {
   const categories = [
     {
       title: lang === 'ar' ? 'تأجير الرافعات الشوكية' : 'Forklift Rental Fleet',
-      meta: lang === 'ar' ? '1 – 52 طن · ديزل وكهرباء' : '1T – 52T · Diesel & Electric',
+      meta: lang === 'ar' ? '1 – 10 طن · ديزل وكهرباء' : '1T – 10T · Diesel & Electric',
       desc:
         lang === 'ar'
-          ? 'تأجير رافعات شوكية من 2 إلى 52 طن لجميع احتياجات المصانع والمستودعات والموانئ على مدار الساعة.'
-          : 'All-in-one rental fleet from 1T, 7T, 10T, 15T, 20T, 25T up to 52 Ton heavy forklifts for warehouses, ports, and yards.',
+          ? 'تأجير رافعات شوكية من 1 إلى 10 طن لجميع احتياجات المصانع والمستودعات والساحات على مدار الساعة.'
+          : 'All-in-one rental fleet from 1T to 10 Ton forklifts (including 2.5T, 3T, 5T, 7T & 10T) for warehouses and yards.',
       image: '/images/fleet/forklift.jpg',
-      alt: 'Forklift Rental UAE 1T to 52T – FORKLIFT Nimra Yousif',
+      alt: 'Forklift Rental UAE 1T to 10T – FORKLIFT Nimra Yousif',
       link: '/forklift-rental',
       exploreLabel: lang === 'ar' ? 'استكشف الرافعات الشوكية' : 'Explore Forklifts',
       bookLink: '/book?category=forklifts'
@@ -47,7 +47,7 @@ export const Home: React.FC = () => {
     },
     {
       title: lang === 'ar' ? 'بيع وشراء الرافعات المستعملة' : 'Used Forklifts Buy & Sell',
-      meta: lang === 'ar' ? 'فحص شامل · تجديد الملحقات' : '2T – 52T · Inspected & Restored',
+      meta: lang === 'ar' ? 'فحص شامل · تجديد الملحقات' : '1T – 10T · Inspected & Restored',
       desc:
         lang === 'ar'
           ? 'شراء وبيع الرافعات الشوكية المستعملة المفحوصة بالكامل مع خدمة تجديد الملحقات وقطع الغيار.'
@@ -60,11 +60,11 @@ export const Home: React.FC = () => {
     },
     {
       title: lang === 'ar' ? 'الكرينات والمعدات والريكفري' : 'Cranes, Access & Recovery',
-      meta: lang === 'ar' ? 'كرينات 20–250 طن · لوبيد · ريكفري' : '20T–250T Cranes · Bobcat · Lowbed',
+      meta: lang === 'ar' ? 'كرينات حتى 10 طن · مقطورات · ريكفري' : 'Up to 10T Cranes · Bobcat · Transport',
       desc:
         lang === 'ar'
-          ? 'كرينات متنقلة 20–250 طن، بوبكات، بوم ليفت، تلي هاندلر، لوبيد 50–100 طن، بيك أب، وريكفري 3–15 طن.'
-          : 'Complete fleet of 20–250T cranes, 2–10T pickup cranes, Bobcat, telehandler, boomlift, manlift, lowbed 50–100T & 3–15T recovery.',
+          ? 'كرينات متنقلة وبيك أب كرين حتى 10 طن، بوبكات، بوم ليفت، تلي هاندلر، مقطورات نقل وريكفري 3–10 طن.'
+          : 'Complete fleet of cranes up to 10T, 2–10T pickup cranes, Bobcat, telehandler, boomlift, manlift, trailers & 3–10T recovery.',
       image: '/images/fleet/crane.jpg',
       alt: 'Mobile Crane, Access & Recovery UAE – FORKLIFT Nimra Yousif',
       link: '/mobile-crane-rental',
@@ -100,8 +100,8 @@ export const Home: React.FC = () => {
 
               <p className="text-base sm:text-lg text-slate-600 font-normal leading-relaxed max-w-xl mx-auto lg:mx-0">
                 {lang === 'ar'
-                  ? 'منذ عام 2000 توفر رافعات شوكية – نمرة يوسف تأجير رافعات 2–52 طن، صيانة بخبرة 30+ عاماً، بيع وشراء المستعمل، كرينات 20–250 طن وريكفري على مدار 24/7.'
-                  : 'Since 2000, FORKLIFT — Nimra Yousif delivers 2T–52T forklift rental, 30+ years repair expertise, used equipment buy & sell, 20T–250T cranes, Bobcats & recovery 24/7 across UAE.'}
+                  ? 'منذ عام 2000 توفر رافعات شوكية – نمرة يوسف تأجير رافعات 1–10 طن، صيانة بخبرة 30+ عاماً، بيع وشراء المستعمل، كرينات حتى 10 طن وريكفري على مدار 24/7.'
+                  : 'Since 2000, FORKLIFT — Nimra Yousif delivers 1T–10T forklift rental, 30+ years repair expertise, used equipment buy & sell, compact cranes up to 10T, Bobcats & recovery 24/7 across UAE.'}
               </p>
 
               <div className="flex flex-wrap items-center justify-center lg:justify-start gap-3.5 pt-2">
@@ -262,8 +262,8 @@ export const Home: React.FC = () => {
                 </h2>
                 <p className="text-slate-600 text-base leading-relaxed">
                   {lang === 'ar'
-                    ? 'من مقرنا في المنطقة الصناعية القصيص 4 بدبي، نقدم أسطولاً متكاملاً من الرافعات الشوكية 1–52 طن، خدمات الصيانة السريعة، شراء وبيع المستعمل، والكرينات ومعدات الرفع والريكفري في جميع الإمارات والعين.'
-                    : 'Headquartered in Al Qusais Industrial Area 4, Dubai, we deliver all-in-one forklift rental (2T–52T), 30+ year repair solutions, used equipment buy & sell, and multi-ton cranes, access lifts, lowbeds, and 3–15T recovery across UAE and Al Ain.'}
+                    ? 'من مقرنا في المنطقة الصناعية القصيص 4 بدبي، نقدم أسطولاً متكاملاً من الرافعات الشوكية 1–10 طن، خدمات الصيانة السريعة، شراء وبيع المستعمل، والكرينات ومعدات الرفع والريكفري في جميع الإمارات والعين.'
+                    : 'Headquartered in Al Qusais Industrial Area 4, Dubai, we deliver all-in-one forklift rental (1T–10T), 30+ year repair solutions, used equipment buy & sell, and compact cranes up to 10T, access lifts, trailers, and 3–10T recovery across UAE and Al Ain.'}
                 </p>
               </div>
 
@@ -271,7 +271,7 @@ export const Home: React.FC = () => {
                 {[
                   { title: 'Fast Service', desc: 'Rapid 24/7 dispatch & urgent mobilization to your site.' },
                   { title: 'Affordable Price', desc: 'Transparent daily, weekly & monthly rates with zero hidden fees.' },
-                  { title: 'Latest Machinery', desc: 'Modern 1T–52T forklifts, 20–250T cranes & aerial lifts.' },
+                  { title: 'Latest Machinery', desc: 'Modern 1T–10T forklifts, cranes up to 10T & aerial lifts.' },
                   { title: 'Quick Repair', desc: '30+ years expertise solving breakdowns onsite or in workshop.' },
                   { title: 'Professional Staff', desc: 'Certified operators, riggers & trained diesel/electric mechanics.' },
                   { title: 'Used Buy & Sell', desc: 'Fair market valuations and restored attachments UAE-wide.' }
@@ -378,7 +378,7 @@ export const Home: React.FC = () => {
           <p className="text-slate-600 text-base max-w-xl mx-auto leading-relaxed">
             {lang === 'ar'
               ? 'تواصل مع رافعات شوكية – نمرة يوسف اليوم للحصول على رافعات شوكية وخدمات صيانة وبيع وشراء في جميع الإمارات 24/7.'
-              : 'Call +971 55 174 4230 or request a quote online for 2T–52T forklifts, repair services, used buy & sell, cranes, lowbeds & recovery.'}
+              : 'Call +971 55 174 4230 or request a quote online for 1T–10T forklifts, repair services, used buy & sell, cranes, trailers & recovery.'}
           </p>
           <div className="flex flex-wrap items-center justify-center gap-4 pt-2">
             <Link

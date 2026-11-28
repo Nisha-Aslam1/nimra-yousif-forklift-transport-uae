@@ -34,7 +34,7 @@ export const About: React.FC = () => {
               Headquartered in <strong className="text-slate-900">Al Qusais Industrial Area 4, Dubai</strong>, <strong className="text-slate-900">FORKLIFT — Nimra Yousif</strong> (رافعات شوكية – نمرة يوسف) has built a legacy since 2000 as an exclusive forklift rental, repair, and equipment trading enterprise serving contractors, logistics warehouses, factories, and ports.
             </p>
             <p className="text-slate-600 text-sm leading-relaxed">
-              Whether you need 2T–52T diesel and electric forklifts, 20T–250T mobile cranes, Bobcats, telehandlers, boomlifts, lowbeds (50T–100T), 3T–15T recovery trucks, 30+ years mechanical repair expertise, or inspected used equipment buy & sell, we dispatch 24/7 across Dubai, Abu Dhabi, Sharjah, Ajman, Ras Al Khaimah, Umm Al Quwain, Fujairah, and Al Ain.
+              Whether you need 1T–10T diesel and electric forklifts, compact cranes up to 10T, Bobcats, telehandlers, boomlifts, machinery trailers, 3T–10T recovery trucks, 30+ years mechanical repair expertise, or inspected used equipment buy & sell, we dispatch 24/7 across Dubai, Abu Dhabi, Sharjah, Ajman, Ras Al Khaimah, Umm Al Quwain, Fujairah, and Al Ain.
             </p>
 
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-4 pt-3">
@@ -57,7 +57,7 @@ export const About: React.FC = () => {
             <div className="rounded-xl overflow-hidden border border-slate-200 aspect-[4/3] bg-slate-100">
               <img
                 src="/images/fleet/forklift-20-ton.jpg"
-                alt="FORKLIFT – Nimra Yousif 20 Ton Heavy Forklift UAE"
+                alt="FORKLIFT – Nimra Yousif 10 Ton Heavy Forklift UAE"
                 referrerPolicy="no-referrer"
                 className="w-full h-full object-cover"
               />
@@ -87,9 +87,9 @@ export const About: React.FC = () => {
             <div className="w-11 h-11 bg-amber-50 border border-amber-200 rounded-xl flex items-center justify-center text-amber-700">
               <Truck className="w-5 h-5" />
             </div>
-            <h3 className="text-lg font-bold text-slate-900">Complete 2T–52T Fleet</h3>
+            <h3 className="text-lg font-bold text-slate-900">Complete 1T–10T Fleet</h3>
             <p className="text-slate-600 text-sm leading-relaxed">
-              From compact warehouse forklifts and aerial boomlifts to 52-ton container handlers, 20–250T cranes, lowbeds, and 3–15T recovery vehicles.
+              From compact warehouse forklifts and aerial boomlifts to 10-ton industrial lifters, compact cranes, trailers, and 3–10T recovery vehicles.
             </p>
           </div>
 

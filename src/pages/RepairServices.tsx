@@ -123,8 +123,8 @@ export const RepairServices: React.FC = () => {
             </h2>
             <p className="text-slate-600 text-sm leading-relaxed">
               {lang === 'ar'
-                ? 'نخدم الرافعات الشوكية من 1 إلى 52 طن، البوبكات، التلي هاندلر، الرافعات الهيدروليكية والمعدات الإنشائية بقطع غيار أصلية وضمان جودة.'
-                : 'We service forklifts from 1 to 52 tons along with Bobcats, telehandlers, boomlifts, mobile cranes, and recovery trucks using quality parts and fast diagnostic turnaround.'}
+                ? 'نخدم الرافعات الشوكية من 1 إلى 10 طن، البوبكات، التلي هاندلر، الرافعات الهيدروليكية والمعدات الإنشائية بقطع غيار أصلية وضمان جودة.'
+                : 'We service forklifts from 1 to 10 tons along with Bobcats, telehandlers, boomlifts, compact cranes, and recovery trucks using quality parts and fast diagnostic turnaround.'}
             </p>
             <div className="flex flex-wrap gap-6 pt-2 text-xs font-semibold text-slate-700">
               <span className="flex items-center gap-1.5">

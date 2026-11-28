@@ -72,8 +72,8 @@ export const Catalogue: React.FC = () => {
           </h1>
           <p className="text-slate-600 text-base leading-relaxed">
             {lang === 'ar'
-              ? 'رافعات شوكية 1–52 طن، كرينات 20–250 طن، بوبكات، بوم ليفت، تلي هاندلر، لوبيد، بيك أب وريكفري في جميع الإمارات والعين.'
-              : 'Forklifts (1T–52T), cranes (2T–250T), Bobcats, boomlifts, telehandlers, lowbeds, pickups & recovery across all UAE Emirates & Al Ain.'}
+              ? 'رافعات شوكية 1–10 طن، كرينات حتى 10 طن، بوبكات، بوم ليفت، تلي هاندلر، مقطورات، بيك أب وريكفري في جميع الإمارات والعين.'
+              : 'Forklifts (1T–10T), cranes (up to 10T), Bobcats, boomlifts, telehandlers, trailers, pickups & recovery across all UAE Emirates & Al Ain.'}
           </p>
         </div>
 

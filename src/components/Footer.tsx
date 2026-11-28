@@ -33,8 +33,8 @@ export const Footer: React.FC = () => {
             </div>
             <p className="text-sm text-slate-600 leading-relaxed">
               {lang === 'ar' 
-                ? 'منذ عام 2000 نقدم خدمات تأجير وصيانة وبيع وشراء الرافعات الشوكية (2–52 طن) والكرينات والمعدات على مدار الساعة في جميع الإمارات.'
-                : 'Since 2000, delivering 24/7 forklift rental (2T–52T), 30+ yrs repair expertise, used forklift buy & sell, mobile cranes & recovery across UAE.'}
+                ? 'منذ عام 2000 نقدم خدمات تأجير وصيانة وبيع وشراء الرافعات الشوكية (1–10 طن) والكرينات والمعدات على مدار الساعة في جميع الإمارات.'
+                : 'Since 2000, delivering 24/7 forklift rental (1T–10T), 30+ yrs repair expertise, used forklift buy & sell, mobile cranes & recovery across UAE.'}
             </p>
             <div className="pt-1 text-xs font-semibold text-slate-700">
               <span>24/7 Operations</span>
@@ -90,12 +90,12 @@ export const Footer: React.FC = () => {
             <ul className="space-y-2.5 text-sm text-slate-600">
               <li>
                 <Link to="/forklift-rental" className="hover:text-[#A9212A] transition-colors">
-                  {lang === 'ar' ? 'تأجير الرافعات الشوكية (1–52 طن)' : 'Forklift Rental (1T – 52T)'}
+                  {lang === 'ar' ? 'تأجير الرافعات الشوكية (1–10 طن)' : 'Forklift Rental (1T – 10T)'}
                 </Link>
               </li>
               <li>
                 <Link to="/mobile-crane-rental" className="hover:text-[#A9212A] transition-colors">
-                  {lang === 'ar' ? 'تأجير الكرينات والرافعات (20–250 طن)' : 'Mobile Cranes & Lifts (20T – 250T)'}
+                  {lang === 'ar' ? 'تأجير الكرينات والرافعات (حتى 10 طن)' : 'Mobile Cranes & Lifts (Up to 10T)'}
                 </Link>
               </li>
               <li>

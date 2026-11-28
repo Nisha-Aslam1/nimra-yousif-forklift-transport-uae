@@ -9,12 +9,12 @@ export const Services: React.FC = () => {
   const services = [
     {
       num: '01',
-      title: lang === 'ar' ? 'تأجير الرافعات الشوكية (2 – 52 طن)' : 'Forklift Rental (2T – 52T)',
-      meta: '1T, 7T, 10T, 15T, 20T, 25T – 52T · 24/7',
+      title: lang === 'ar' ? 'تأجير الرافعات الشوكية (1 – 10 طن)' : 'Forklift Rental (1T – 10T)',
+      meta: '1T, 2.5T, 3T, 5T, 7T, 10T · 24/7',
       desc:
         lang === 'ar'
-          ? 'رافعات شوكية ديزل وكهربائية بسعات من 2 إلى 52 طن للمستودعات والموانئ والساحات الصناعية بعقود يومية وشهرية.'
-          : 'Diesel and electric forklifts spanning 1T, 7T, 10T, 15T, 20T, 25T up to 52 Ton capacity for warehouses, ports, and heavy industry.',
+          ? 'رافعات شوكية ديزل وكهربائية بسعات من 1 إلى 10 طن للمستودعات والمصانع والساحات بعقود يومية وشهرية.'
+          : 'Diesel and electric forklifts spanning 1T, 2.5T, 3T, 5T, 7T up to 10 Ton capacity for warehouses, logistics, and industry.',
       image: '/images/fleet/forklift.jpg',
       link: '/forklift-rental',
       cta: lang === 'ar' ? 'استكشف الرافعات الشوكية' : 'Explore Forklift Rental'
@@ -46,11 +46,11 @@ export const Services: React.FC = () => {
     {
       num: '04',
       title: lang === 'ar' ? 'الكرينات ومعدات الرفع والريكفري' : 'Cranes, Access Lifts & Recovery',
-      meta: '20T–250T Cranes · Bobcat · Lowbed · Recovery',
+      meta: 'Up to 10T Cranes · Bobcat · Transport · Recovery',
       desc:
         lang === 'ar'
-          ? 'كرينات متنقلة 20–250 طن، بيك أب كرين 2–10 طن، بوبكات، تلي هاندلر، بوم ليفت، لوبيد 50–100 طن وريكفري 3–15 طن.'
-          : 'Mobile cranes (20T–250T), pickup cranes (2T–10T), Bobcats, telehandlers, boomlifts, manlifts, lowbeds (50T–100T) & recovery trucks.',
+          ? 'كرينات متنقلة وبيك أب كرين حتى 10 طن، بوبكات، تلي هاندلر، بوم ليفت، مقطورات نقل وريكفري 3–10 طن.'
+          : 'Mobile cranes (up to 10T), pickup cranes (2T–10T), Bobcats, telehandlers, boomlifts, manlifts, transport trailers & 3–10T recovery trucks.',
       image: '/images/fleet/crane.jpg',
       link: '/machinery',
       cta: lang === 'ar' ? 'تصفح الأسطول الكامل' : 'Browse Complete Fleet'

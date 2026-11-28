@@ -10,8 +10,8 @@ export const FAQ: React.FC = () => {
     {
       q: lang === 'ar' ? 'ما أنواع المعدات المتوفرة للإيجار؟' : 'What types of machinery and capacities are available for rent?',
       a: lang === 'ar'
-        ? 'نوفر رافعات شوكية ديزل وكهرباء من 1 طن حتى 52 طن (7، 10، 15، 20، 25 طن)، كرينات متنقلة 20–250 طن، بيك أب كرين 2–10 طن، بوبكات، تلي هاندلر، بوم ليفت، مان ليفت، لوبيد 50–100 طن وريكفري 3–15 طن.'
-        : 'We supply forklifts from 1 Ton to 52 Tons (including 7T, 10T, 15T, 20T, and 25T units), mobile cranes (20T–250T), pickup cranes (2T–10T), Bobcats, telehandlers, boomlifts, JCB manlifts, shovels, lowbeds (50T–100T), trailers, pickups, and recovery trucks (3T–15T).'
+        ? 'نوفر رافعات شوكية ديزل وكهرباء من 1 طن حتى 10 طن (2.5، 3، 5، 7، 10 طن)، كرينات حتى 10 طن، بيك أب كرين 2–10 طن، بوبكات، تلي هاندلر، بوم ليفت، مقطورات نقل وريكفري 3–10 طن.'
+        : 'We supply forklifts from 1 Ton to 10 Tons (including 2.5T, 3T, 5T, 7T, and 10T units), compact mobile cranes (up to 10T), pickup cranes (2T–10T), Bobcats, telehandlers, boomlifts, JCB manlifts, shovels, machinery trailers, pickups, and recovery trucks (3T–10T).'
     },
     {
       q: lang === 'ar' ? 'هل تقدمون خدمات صيانة وإصلاح الرافعات الشوكية؟' : 'Do you provide forklift repair and maintenance services?',
@@ -23,7 +23,7 @@ export const FAQ: React.FC = () => {
       q: lang === 'ar' ? 'هل تقومون ببيع وشراء الرافعات الشوكية المستعملة؟' : 'Do you buy and sell used forklifts and attachments?',
       a: lang === 'ar'
         ? 'نعم، نقوم بشراء الرافعات الشوكية المستعملة بأفضل تقييم ونبيع رافعات مستعملة مفحوصة بالكامل مع خدمة تجديد الملحقات.'
-        : 'Yes. Whether you are looking to sell used forklifts for fair market value or purchase inspected pre-owned machines (2T–52T) and restored attachments, we handle inspections and transactions across the UAE.'
+        : 'Yes. Whether you are looking to sell used forklifts for fair market value or purchase inspected pre-owned machines (1T–10T) and restored attachments, we handle inspections and transactions across the UAE.'
     },
     {
       q: lang === 'ar' ? 'ما هي الإمارات التي تغطيها خدماتكم؟' : 'Which Emirates and locations do you serve?',

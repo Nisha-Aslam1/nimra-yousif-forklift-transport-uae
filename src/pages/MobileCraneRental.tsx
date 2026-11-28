@@ -27,12 +27,12 @@ export const MobileCraneRental: React.FC = () => {
               FORKLIFT · Nimra Yousif
             </span>
             <h1 className="text-3xl sm:text-5xl font-extrabold text-slate-900 tracking-tight leading-tight">
-              {lang === 'ar' ? 'تأجير الكرينات والرافعات المتنقلة (20–250 طن)' : 'Mobile Cranes (20T–250T) & Pickup Cranes'}
+              {lang === 'ar' ? 'تأجير الكرينات والرافعات المتنقلة (حتى 10 طن)' : 'Mobile Cranes (Up to 10T) & Pickup Cranes'}
             </h1>
             <p className="text-slate-600 text-base leading-relaxed">
               {lang === 'ar'
-                ? 'توفر رافعات شوكية – نمرة يوسف كرينات متنقلة 20 إلى 250 طن، بيك أب كرين 2 إلى 10 طن، بوم ليفت، مان ليفت وتلي هاندلر في دبي وأبوظبي والعين وجميع الإمارات مع مشغلين معتمدين.'
-                : 'FORKLIFT – Nimra Yousif supplies 20 Ton to 250 Ton mobile cranes and 2 Ton to 10 Ton pickup cranes (Hiab) for construction, steel erection, and logistics across Dubai, Abu Dhabi, Sharjah, Al Ain, and all UAE Emirates.'}
+                ? 'توفر رافعات شوكية – نمرة يوسف كرينات متنقلة وبيك أب كرين بسعات تصل حتى 10 طن، بوم ليفت، مان ليفت وتلي هاندلر في دبي وأبوظبي والعين وجميع الإمارات مع مشغلين معتمدين.'
+                : 'FORKLIFT – Nimra Yousif supplies compact mobile cranes up to 10 Ton and 2 Ton to 10 Ton pickup cranes (Hiab) for construction, machinery shifting, and logistics across Dubai, Abu Dhabi, Sharjah, Al Ain, and all UAE Emirates.'}
             </p>
             <div className="flex flex-wrap gap-3.5 pt-2">
               <Link
@@ -54,7 +54,7 @@ export const MobileCraneRental: React.FC = () => {
           <div className="rounded-xl overflow-hidden border border-slate-200 aspect-[4/3] bg-slate-100">
             <img
               src="/images/fleet/crane.jpg"
-              alt="Mobile Crane 20T to 250T Rental UAE – Nimra Yousif"
+              alt="Mobile Crane Up to 10T Rental UAE – Nimra Yousif"
               referrerPolicy="no-referrer"
               className="w-full h-full object-cover"
             />
@@ -66,7 +66,7 @@ export const MobileCraneRental: React.FC = () => {
           <div className="text-center max-w-2xl mx-auto space-y-2">
             <h2 className="text-3xl font-extrabold text-slate-900 tracking-tight">Certified Cranes & Pickup Crane Fleet</h2>
             <p className="text-slate-600 text-sm">
-              Third-party inspected 20T–250T mobile cranes and 2T–10T pickup cranes ready with certified operators.
+              Third-party inspected compact mobile cranes (up to 10T) and 2T–10T pickup cranes ready with certified operators.
             </p>
           </div>
 

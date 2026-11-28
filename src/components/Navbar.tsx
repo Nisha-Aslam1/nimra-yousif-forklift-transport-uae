@@ -121,14 +121,14 @@ export const Navbar: React.FC = () => {
                       onClick={() => setMachineryDropdown(false)}
                       className="block px-4 py-2.5 hover:bg-slate-50 text-slate-700 hover:text-[#A9212A] text-sm"
                     >
-                      {lang === 'ar' ? 'تأجير الرافعات الشوكية (1–52 طن)' : 'Forklift Rental (1T – 52T)'}
+                      {lang === 'ar' ? 'تأجير الرافعات الشوكية (1–10 طن)' : 'Forklift Rental (1T – 10T)'}
                     </Link>
                     <Link
                       to="/mobile-crane-rental"
                       onClick={() => setMachineryDropdown(false)}
                       className="block px-4 py-2.5 hover:bg-slate-50 text-slate-700 hover:text-[#A9212A] text-sm"
                     >
-                      {lang === 'ar' ? 'الكرينات ومعدات الرفع (2–250 طن)' : 'Cranes & Aerial Lifts (2T – 250T)'}
+                      {lang === 'ar' ? 'الكرينات ومعدات الرفع (حتى 10 طن)' : 'Cranes & Aerial Lifts (Up to 10T)'}
                     </Link>
                     <Link
                       to="/machinery?category=transport"
@@ -250,14 +250,14 @@ export const Navbar: React.FC = () => {
             onClick={() => setMobileMenuOpen(false)}
             className="block py-2 pl-4 text-slate-600 hover:text-[#A9212A] text-xs font-medium border-b border-slate-100"
           >
-            {lang === 'ar' ? 'تأجير الرافعات الشوكية (1–52 طن)' : 'Forklift Rental (1T – 52T)'}
+            {lang === 'ar' ? 'تأجير الرافعات الشوكية (1–10 طن)' : 'Forklift Rental (1T – 10T)'}
           </Link>
           <Link
             to="/mobile-crane-rental"
             onClick={() => setMobileMenuOpen(false)}
             className="block py-2 pl-4 text-slate-600 hover:text-[#A9212A] text-xs font-medium border-b border-slate-100"
           >
-            {lang === 'ar' ? 'تأجير الرافعات المتنقلة (20–250 طن)' : 'Mobile Crane Rental (20T – 250T)'}
+            {lang === 'ar' ? 'تأجير الرافعات المتنقلة (حتى 10 طن)' : 'Mobile Crane Rental (Up to 10T)'}
           </Link>
           <Link
             to="/repair-services"
