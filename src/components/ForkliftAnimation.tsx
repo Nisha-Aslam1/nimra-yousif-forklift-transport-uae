@@ -38,7 +38,7 @@ export const ForkliftAnimation: React.FC = () => {
 
     const getEffectiveDpr = (widthCss: number) => {
       const raw = window.devicePixelRatio || 1;
-      return Math.min(raw, widthCss < 640 ? 1.25 : 1.5);
+      return Math.min(raw, widthCss < 640 ? 1.5 : 2);
     };
 
     const handleResize = () => {
@@ -51,6 +51,9 @@ export const ForkliftAnimation: React.FC = () => {
 
     handleResize();
     window.addEventListener('resize', handleResize);
+    const resizeObserver =
+      typeof ResizeObserver !== 'undefined' ? new ResizeObserver(handleResize) : null;
+    resizeObserver?.observe(canvas);
 
     const easeInOut = (t: number) => {
       const c = Math.max(0, Math.min(1, t));
@@ -221,7 +224,7 @@ export const ForkliftAnimation: React.FC = () => {
       lastFrameTime = now;
 
       const elapsed = prefersReducedMotion ? 9.1 : (now - startTime) / 1000;
-      const cycleDuration = 16.0;
+      const cycleDuration = 27.0;
       const t = elapsed % cycleDuration;
 
       const dpr = getEffectiveDpr(w);
@@ -270,6 +273,8 @@ export const ForkliftAnimation: React.FC = () => {
       let deckCompression = 0;
       let pulleyRot = 0;
       let lmiLoadFactor = 0.08;
+      let truckX = 900;
+      let truckVisible = false;
 
       if (t < 2.2) {
         // Phase 1: Forklift transports 7,500 KG equipment unit into Bay 1
@@ -283,6 +288,7 @@ export const ForkliftAnimation: React.FC = () => {
         headlightBoost = 0.9;
         crateX = forkliftX + 82;
         crateY = groundY - forkHeight;
+        crateOpacity = Math.min(1, t / 0.42);
         boomTipX = bay1X;
         boomTipY = 122;
         hookX = bay1X;
@@ -433,9 +439,9 @@ export const ForkliftAnimation: React.FC = () => {
             );
           }
         }
-      } else {
-        // Phase 7: Hook unlatches & slews cleanly back to Bay 1
-        const p = easeInOut((t - 13.8) / 2.2);
+      } else if (t < 15.2) {
+        // Phase 7: Crane releases the load and returns its hook to a safe height.
+        const p = easeInOut((t - 13.8) / 1.4);
         forkliftX = 36;
         crateX = bay2X;
         crateY = bay2DeckY + 2.8 * (1 - Math.min(1, p * 2.2));
@@ -443,12 +449,114 @@ export const ForkliftAnimation: React.FC = () => {
         boomTipX = bay2X - p * (bay2X - bay1X);
         boomTipY = 107 + p * 15;
         hookX = boomTipX;
-        hookY = 261 - Math.sin(p * Math.PI) * 72 - p * 59;
+        hookY = 261 - p * 105;
         pulleyRot = 7.5 - p * 7.5;
+        slingsAttached = false;
+        lmiLoadFactor = 0.12;
 
-        if (t > 15.25) {
-          crateOpacity = (16.0 - t) / 0.75;
-        }
+      } else if (t < 17.6) {
+        // Phase 8: Flatbed truck enters the yard and parks beside the crane.
+        const p = easeInOut((t - 15.2) / 2.4);
+        truckVisible = true;
+        truckX = 900 - p * 290;
+        forkliftX = 36;
+        crateX = bay2X;
+        crateY = bay2DeckY;
+        boomTipX = bay1X;
+        boomTipY = 122;
+        hookX = bay1X;
+        hookY = 156;
+        lmiLoadFactor = 0.08;
+
+      } else if (t < 19.0) {
+        // Phase 9: Crane hook lowers and connects to the staged equipment.
+        const p = easeInOut((t - 17.6) / 1.4);
+        truckVisible = true;
+        truckX = 610;
+        forkliftX = 36;
+        crateX = bay2X;
+        crateY = bay2DeckY;
+        boomTipX = bay2X;
+        boomTipY = 107;
+        hookX = bay2X;
+        hookY = 156 + p * 105;
+        slingsAttached = p > 0.72;
+        slingTension = p > 0.72 ? (p - 0.72) / 0.28 : 0;
+        lmiLoadFactor = 0.18 + p * 0.42;
+
+      } else if (t < 21.8) {
+        // Phase 10: Crane lifts the load and transfers it over the flatbed.
+        const p = easeInOut((t - 19.0) / 2.8);
+        truckVisible = true;
+        truckX = 610;
+        forkliftX = 36;
+        slingsAttached = true;
+        slingTension = 1;
+        crateX = bay2X + p * 310;
+        crateY = bay2DeckY - p * 20;
+        crateAngle = Math.sin(p * Math.PI) * 0.012;
+        boomTipX = bay2X + p * 310;
+        boomTipY = 107 - p * 12;
+        hookX = crateX;
+        hookY = crateY - 71;
+        lmiLoadFactor = 0.6;
+
+      } else if (t < 23.4) {
+        // Phase 11: Slow, controlled lowering onto the truck's flatbed.
+        const p = easeInOut((t - 21.8) / 1.6);
+        truckVisible = true;
+        truckX = 610;
+        forkliftX = 36;
+        slingsAttached = true;
+        slingTension = 1 - p * 0.18;
+        crateX = 690;
+        crateY = 208 + p * 104;
+        crateAngle = 0;
+        boomTipX = 690;
+        boomTipY = 95;
+        hookX = 690;
+        hookY = crateY - 71;
+        lmiLoadFactor = 0.6 * (1 - p * 0.35);
+
+      } else if (t < 24.4) {
+        // Phase 12: Slings detach; the load remains secured on the truck.
+        const p = easeInOut((t - 23.4) / 1.0);
+        truckVisible = true;
+        truckX = 610;
+        forkliftX = 36;
+        crateX = 690;
+        crateY = 312;
+        crateAngle = 0;
+        boomTipX = 690 - p * 70;
+        boomTipY = 95 + p * 25;
+        hookX = boomTipX;
+        hookY = 241 - p * 65;
+        slingsAttached = p < 0.25;
+        slingTension = Math.max(0, 1 - p * 4);
+        lmiLoadFactor = 0.12;
+
+      } else {
+        // Phase 13: Loaded truck accelerates away and exits the website scene.
+        const p = easeInCubic((t - 24.4) / 2.6);
+        truckVisible = true;
+        truckX = 610 + p * 420;
+        forkliftX = 36;
+        crateX = truckX + 80;
+        crateY = 312;
+        crateAngle = 0;
+        boomTipX = bay1X;
+        boomTipY = 122;
+        hookX = bay1X;
+        hookY = 156;
+        slingsAttached = false;
+        slingTension = 0;
+        lmiLoadFactor = 0.08;
+        if (t > 26.35) crateOpacity = Math.max(0, (27.0 - t) / 0.65);
+      }
+
+      // Fine engine vibration and chassis settling add life without exaggerated movement.
+      if (!prefersReducedMotion) {
+        forkliftSquat += Math.sin(elapsed * 19) * 0.22;
       }
 
       // ================= 1. SEAMLESS PERSPECTIVE INDUSTRIAL YARD FLOOR =================
@@ -1184,6 +1292,101 @@ export const ForkliftAnimation: React.FC = () => {
         ctx.restore();
       }
 
+      // ================= 9.5 FLATBED TRANSPORT TRUCK =================
+      if (truckVisible && truckX < 1050) {
+        ctx.save();
+        ctx.translate(truckX, 0);
+
+        // Chassis and long flatbed
+        const truckBody = ctx.createLinearGradient(0, 302, 0, 355);
+        truckBody.addColorStop(0, '#64748b');
+        truckBody.addColorStop(0.45, '#334155');
+        truckBody.addColorStop(1, '#0f172a');
+        ctx.fillStyle = truckBody;
+        ctx.fillRect(0, 320, 222, 27);
+        ctx.strokeStyle = '#0f172a';
+        ctx.lineWidth = 1.5;
+        ctx.strokeRect(0, 320, 222, 27);
+
+        // Flatbed deck with metal rails and tie-down points
+        ctx.fillStyle = '#94a3b8';
+        ctx.fillRect(3, 313, 150, 7);
+        ctx.fillStyle = '#475569';
+        ctx.fillRect(7, 310, 142, 3);
+        ctx.fillStyle = '#f59e0b';
+        for (let k = 0; k < 7; k++) ctx.fillRect(14 + k * 20, 313, 2.5, 7);
+
+        // Rear headboard and side restraints
+        ctx.fillStyle = '#1e293b';
+        ctx.fillRect(0, 292, 7, 28);
+        ctx.fillRect(146, 304, 4, 16);
+        ctx.strokeStyle = '#cbd5e1';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(8, 308);
+        ctx.lineTo(144, 308);
+        ctx.stroke();
+
+        // Tractor cab at the front of the flatbed
+        const truckCab = ctx.createLinearGradient(158, 270, 220, 321);
+        truckCab.addColorStop(0, '#fbbf24');
+        truckCab.addColorStop(0.5, '#d97706');
+        truckCab.addColorStop(1, '#92400e');
+        ctx.fillStyle = truckCab;
+        ctx.beginPath();
+        ctx.moveTo(154, 319);
+        ctx.lineTo(154, 285);
+        ctx.quadraticCurveTo(154, 276, 166, 276);
+        ctx.lineTo(202, 276);
+        ctx.quadraticCurveTo(218, 278, 220, 294);
+        ctx.lineTo(220, 319);
+        ctx.closePath();
+        ctx.fill();
+        ctx.strokeStyle = '#451a03';
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+
+        // Windshield and side window
+        const truckGlass = ctx.createLinearGradient(165, 280, 211, 311);
+        truckGlass.addColorStop(0, '#e0f2fe');
+        truckGlass.addColorStop(1, '#0284c7');
+        ctx.fillStyle = truckGlass;
+        ctx.fillRect(166, 282, 43, 25);
+        ctx.strokeStyle = '#1e293b';
+        ctx.lineWidth = 1.2;
+        ctx.strokeRect(166, 282, 43, 25);
+        ctx.strokeStyle = 'rgba(255,255,255,0.75)';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(171, 303);
+        ctx.lineTo(184, 284);
+        ctx.stroke();
+
+        // Front bumper, lamps and mirrors
+        ctx.fillStyle = '#cbd5e1';
+        ctx.fillRect(215, 315, 10, 7);
+        ctx.fillStyle = '#fef08a';
+        ctx.fillRect(216, 307, 5, 6);
+        ctx.fillStyle = '#0f172a';
+        ctx.fillRect(209, 278, 12, 3);
+        ctx.fillRect(157, 288, 5, 3);
+
+        // Truck wheels with rotating treads
+        const truckWheelRotation = t > 24.4 ? (t - 24.4) * 7 : (t > 15.2 && t < 17.6 ? (17.6 - t) * 2 : 0);
+        drawLuggedWheel(38, 350, 13, truckWheelRotation, 6, 12);
+        drawLuggedWheel(126, 350, 13, truckWheelRotation, 6, 12);
+        drawLuggedWheel(193, 350, 13, truckWheelRotation, 6, 12);
+
+        // Branding on the truck door
+        ctx.fillStyle = '#0f172a';
+        ctx.fillRect(168, 292, 36, 10);
+        ctx.fillStyle = '#fff';
+        ctx.font = '900 5.5px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('FORKLIFT', 186, 299);
+        ctx.restore();
+      }
+
       // ================= 9. 3D INDUSTRIAL EQUIPMENT MODULE (7,500 KG · 10T MAX) =================
       if (crateOpacity > 0.01) {
         ctx.save();
@@ -1305,6 +1508,70 @@ export const ForkliftAnimation: React.FC = () => {
         ctx.fill();
       }
 
+      // ================= 11. LIVE OPERATION HUD =================
+      const phaseLabel =
+        t < 2.2 ? 'FORKLIFT APPROACH'
+        : t < 3.6 ? 'POSITIONING & HOOK LOWERING'
+        : t < 4.4 ? 'SLING CONNECTION'
+        : t < 7.4 ? 'VERTICAL LIFT'
+        : t < 11.2 ? 'CRANE LOAD TRANSFER'
+        : t < 13.8 ? 'STAGING AREA LANDING'
+        : t < 15.2 ? 'HOOK RELEASE'
+        : t < 17.6 ? 'TRUCK ARRIVING'
+        : t < 19.0 ? 'LOAD CONNECTION'
+        : t < 21.8 ? 'LIFTING ONTO TRUCK'
+        : t < 23.4 ? 'LOWERING ONTO FLATBED'
+        : t < 24.4 ? 'LOAD SECURED'
+        : 'TRUCK DEPARTING';
+
+      ctx.save();
+      ctx.globalAlpha = 0.92;
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.82)';
+      ctx.beginPath();
+      if (typeof ctx.roundRect === 'function') {
+        ctx.roundRect(22, 18, 194, 38, 7);
+      } else {
+        ctx.rect(22, 18, 194, 38);
+      }
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.42)';
+      ctx.lineWidth = 1;
+      ctx.stroke();
+
+      const livePulse = 0.55 + 0.45 * Math.sin(elapsed * 4.2);
+      ctx.fillStyle = `rgba(34, 197, 94, ${livePulse})`;
+      ctx.beginPath();
+      ctx.arc(36, 32, 3.4, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.textAlign = 'left';
+      ctx.fillStyle = '#f8fafc';
+      ctx.font = '800 8px sans-serif';
+      ctx.fillText('LIVE OPERATION', 45, 30);
+      ctx.fillStyle = '#cbd5e1';
+      ctx.font = '600 7px sans-serif';
+      ctx.fillText(phaseLabel, 32, 45);
+
+      // Load status readout
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.78)';
+      ctx.beginPath();
+      if (typeof ctx.roundRect === 'function') {
+        ctx.roundRect(724, 18, 114, 38, 7);
+      } else {
+        ctx.rect(724, 18, 114, 38);
+      }
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.35)';
+      ctx.stroke();
+      ctx.textAlign = 'right';
+      ctx.fillStyle = '#cbd5e1';
+      ctx.font = '700 6.5px sans-serif';
+      ctx.fillText('LOAD STATUS', 828, 30);
+      ctx.fillStyle = lmiLoadFactor > 0.72 ? '#fbbf24' : '#4ade80';
+      ctx.font = '900 10px monospace';
+      ctx.fillText(`${Math.round(lmiLoadFactor * 100)}%`, 828, 45);
+      ctx.restore();
+
       ctx.restore();
 
       if (!prefersReducedMotion && isInViewport && isTabVisible) {
@@ -1348,6 +1615,7 @@ export const ForkliftAnimation: React.FC = () => {
     return () => {
       if (animationFrameId) cancelAnimationFrame(animationFrameId);
       observer?.disconnect();
+      resizeObserver?.disconnect();
       document.removeEventListener('visibilitychange', handleVisibility);
       window.removeEventListener('resize', handleResize);
     };
