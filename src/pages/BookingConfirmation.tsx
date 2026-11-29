@@ -1,10 +1,11 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { useSearchParams, Link } from 'react-router-dom';
-import { CheckCircle2, MessageCircle } from 'lucide-react';
+import { CheckCircle2, MessageCircle, FileText } from 'lucide-react';
 import { useLanguage } from '../context/LanguageContext';
 import { toLocalizedPath } from '../seo/routeMeta';
 import { trackEvent } from '../utils/analytics';
 import { useSiteSettings } from '../context/SiteSettingsContext';
+import { QuotationPDFModal } from '../components/QuotationPDFModal';
 
 export const BookingConfirmation: React.FC = () => {
   const [searchParams] = useSearchParams();
@@ -12,9 +13,11 @@ export const BookingConfirmation: React.FC = () => {
   const { buildWaHref } = useSiteSettings();
   const isAr = lang === 'ar';
   const linkTo = (p: string) => toLocalizedPath(p, lang);
+  const [isPdfModalOpen, setIsPdfModalOpen] = useState(false);
 
   const ref = searchParams.get('ref') || 'NIMRA-2026-000001';
   const name = searchParams.get('name') || 'Valued Customer';
+  const machinery = searchParams.get('machinery') || 'Forklift & Equipment';
 
   const whatsappText = `Hello Nimra Yousif Forklift, I submitted a quote request. Reference: ${ref}. Name: ${name}. Please follow up regarding availability and rates.`;
   const whatsappUrl = buildWaHref(whatsappText);
@@ -47,14 +50,21 @@ export const BookingConfirmation: React.FC = () => {
             </p>
           </div>
 
-          <div className="bg-slate-50 p-6 rounded-xl border border-slate-200 space-y-2">
+          <div className="bg-slate-50 p-6 rounded-xl border border-slate-200 space-y-3">
             <span className="text-xs text-slate-600 uppercase tracking-widest font-semibold block">
               {isAr ? 'رقم المرجع' : 'Reference Number'}
             </span>
             <div className="text-2xl sm:text-3xl font-black text-[#A9212A] tracking-wider font-mono tabular-nums">{ref}</div>
-            <p className="text-xs text-slate-600">
-              {isAr ? 'يرجى الاحتفاظ برقم المرجع للمتابعة.' : 'Please save this reference for your records.'}
-            </p>
+            <div className="pt-2">
+              <button
+                type="button"
+                onClick={() => setIsPdfModalOpen(true)}
+                className="bg-[#A9212A] hover:bg-[#8E1B22] text-white font-bold px-6 py-3 rounded-xl text-xs inline-flex items-center gap-2 shadow-xs transition-colors cursor-pointer"
+              >
+                <FileText className="w-4 h-4" />
+                <span>{isAr ? 'تحميل عرض السعر الرسمي (PDF)' : 'Download Official Quote PDF'}</span>
+              </button>
+            </div>
           </div>
 
           <div className="bg-amber-50/70 p-4 rounded-xl text-xs sm:text-sm text-slate-700 leading-relaxed border border-amber-200">
@@ -92,6 +102,16 @@ export const BookingConfirmation: React.FC = () => {
           </div>
         </div>
       </div>
+
+      <QuotationPDFModal
+        isOpen={isPdfModalOpen}
+        onClose={() => setIsPdfModalOpen(false)}
+        bookingData={{
+          booking_reference: ref,
+          customer_name: name,
+          machinery_category: machinery
+        }}
+      />
     </div>
   );
 };
