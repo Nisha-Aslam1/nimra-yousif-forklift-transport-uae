@@ -2879,6 +2879,16 @@ function attachSocketServer(httpServer: http.Server) {
   });
 
   io.on('connection', async (socket) => {
+        socket.onAny((event, payload) => {
+      if (typeof event === 'string' && event.startsWith('call:')) {
+        console.log(
+          `[CALL] ${socket.data.role} ${event}`,
+          payload?.sessionId || socket.data.sessionId || '',
+          payload?.sdp ? `sdp:${payload.sdp.type}` : '',
+          payload?.candidate ? 'candidate' : ''
+        );
+      }
+    });
     if (socket.data.role === 'telemetry') {
       activeTelemetrySockets.set(socket.id, {
         sessionId: socket.data.telemetrySessionId,
