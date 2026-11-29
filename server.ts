@@ -1231,6 +1231,75 @@ const activeTelemetrySockets = new Map<
   { sessionId: string; path: string; lang: 'en' | 'ar'; connectedAt: string }
 >();
 
+// ---------- Live call state (offer / ICE cache so the admin app gets the call even if it joins late) ----------
+interface ActiveCall {
+  sessionId: string;
+  callerName: string;
+  startedAt: number;
+  offer: any | null;
+  candidates: any[];
+  accepted: boolean;
+  answered: boolean;
+}
+const activeCalls = new Map<string, ActiveCall>();
+
+async function finishCall(
+  sessionId: string,
+  durationRaw: unknown,
+  statusRaw: unknown,
+  senderRole: 'visitor' | 'admin',
+  senderName: string
+) {
+  if (!sessionId || !io) return;
+  const call = activeCalls.get(sessionId);
+  activeCalls.delete(sessionId);
+
+  const duration = Math.max(0, Math.round(Number(durationRaw || 0)));
+  const status = cleanStr(statusRaw, 30) || (duration > 0 ? 'completed' : 'ended');
+
+  io.to(`chat:${sessionId}`).emit('call:ended', { sessionId, duration, status });
+  io.to('admin-room').emit('call:ended', { sessionId, duration, status });
+
+  // Log the call event in chat only once (both sides send call:end)
+  if (!call) return;
+  const label =
+    status === 'rejected'
+      ? '📞 Call declined'
+      : status === 'missed'
+        ? '📞 Missed voice call'
+        : duration > 0
+          ? `📞 Voice call completed (${duration}s)`
+          : `📞 Voice call ended (${status})`;
+
+  await persistAndBroadcastChatMessage({
+    sessionId,
+    senderRole,
+    senderName,
+    text: label,
+    type: 'call_event',
+    callDuration: duration,
+    callStatus: status
+  });
+}
+
+function replayCallToAdminSocket(adminSocket: any, sessionId: string) {
+  const call = activeCalls.get(sessionId);
+  if (!call) {
+    adminSocket.emit('call:ended', { sessionId, duration: 0, status: 'ended' });
+    return;
+  }
+  call.accepted = true;
+  if (call.offer) {
+    adminSocket.emit('call:offer', { sessionId, sdp: call.offer, replay: true });
+  }
+  for (const candidate of call.candidates) {
+    adminSocket.emit('call:ice_candidate', { sessionId, candidate, replay: true });
+  }
+  if (io) {
+    io.to(`chat:${sessionId}`).emit('call:accepted', { sessionId });
+  }
+}
+
 function getRealtimePresenceSnapshot() {
   const uniqueSessions = new Set<string>();
   const pageCounts = new Map<string, number>();
@@ -1393,6 +1462,23 @@ app.get('/api/health', async (req, res) => {
     database: mongoDb ? 'mongodb' : 'local',
     time: new Date().toISOString()
   });
+});
+
+// WebRTC ICE servers (STUN + optional TURN from env) — used by website AND Android admin app
+app.get('/api/rtc-config', (_req, res) => {
+  const iceServers: any[] = [
+    { urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302'] }
+  ];
+  const turnUrl = (process.env.TURN_URL || '').trim();
+  if (turnUrl) {
+    iceServers.push({
+      urls: turnUrl.split(',').map((s) => s.trim()).filter(Boolean),
+      username: (process.env.TURN_USERNAME || '').trim(),
+      credential: (process.env.TURN_CREDENTIAL || '').trim()
+    });
+  }
+  res.setHeader('Cache-Control', 'no-store');
+  res.json({ iceServers });
 });
 
 app.get('/api/settings', async (req, res) => {
@@ -2828,6 +2914,19 @@ function attachSocketServer(httpServer: http.Server) {
       socket.emit('chat:online_list', getOnlineSessionIds());
       socket.emit('analytics:presence', getRealtimePresenceSnapshot());
 
+      // If the admin app connects late, show any call that is still ringing
+      for (const call of activeCalls.values()) {
+        if (!call.answered) {
+          socket.emit('call:incoming', {
+            sessionId: call.sessionId,
+            callerRole: 'visitor',
+            callerName: call.callerName,
+            timestamp: new Date(call.startedAt).toISOString(),
+            replay: true
+          });
+        }
+      }
+
       socket.on('chat:join', async (payload: { sessionId?: string }) => {
         const sessionId = cleanStr(payload?.sessionId, 100);
         if (!sessionId) return;
@@ -2889,16 +2988,41 @@ function attachSocketServer(httpServer: http.Server) {
         });
       });
 
-      // Call Signaling (Admin)
+      // ---------- Call Signaling (Admin) ----------
       socket.on('call:initiate', (payload: { sessionId?: string }) => {
         const targetSessionId = cleanStr(payload?.sessionId, 100);
         if (!targetSessionId || !io) return;
+        activeCalls.set(targetSessionId, {
+          sessionId: targetSessionId,
+          callerName: socket.data.adminName || 'Nimra Yousif Dispatch',
+          startedAt: Date.now(),
+          offer: null,
+          candidates: [],
+          accepted: true,
+          answered: false
+        });
         io.to(`chat:${targetSessionId}`).emit('call:incoming', {
           sessionId: targetSessionId,
           callerRole: 'admin',
           callerName: socket.data.adminName || 'Nimra Yousif Dispatch',
           timestamp: new Date().toISOString()
         });
+      });
+
+      // Admin app: when the user taps "Accept" emit socket.emit('call:accept', { sessionId }).
+      // The server then sends the cached offer + ICE candidates to this admin socket.
+      const handleAdminAccept = (payload: { sessionId?: string }) => {
+        const sid = cleanStr(payload?.sessionId, 100);
+        if (!sid) return;
+        replayCallToAdminSocket(socket, sid);
+      };
+      socket.on('call:accept', handleAdminAccept);
+      socket.on('call:ready', handleAdminAccept);
+
+      socket.on('call:reject', async (payload: { sessionId?: string }) => {
+        const sid = cleanStr(payload?.sessionId, 100);
+        if (!sid) return;
+        await finishCall(sid, 0, 'rejected', 'admin', 'Dispatch Call Desk');
       });
 
       socket.on('call:offer', (payload: { sessionId?: string; sdp?: any }) => {
@@ -2910,6 +3034,11 @@ function attachSocketServer(httpServer: http.Server) {
       socket.on('call:answer', (payload: { sessionId?: string; sdp?: any }) => {
         const targetSessionId = cleanStr(payload?.sessionId, 100);
         if (!targetSessionId || !payload?.sdp) return;
+        const call = activeCalls.get(targetSessionId);
+        if (call) {
+          call.answered = true;
+          call.accepted = true;
+        }
         socket.to(`chat:${targetSessionId}`).emit('call:answer', { sessionId: targetSessionId, sdp: payload.sdp });
       });
 
@@ -2921,20 +3050,8 @@ function attachSocketServer(httpServer: http.Server) {
 
       socket.on('call:end', async (payload: { sessionId?: string; duration?: number; status?: string }) => {
         const targetSessionId = cleanStr(payload?.sessionId, 100);
-        if (!targetSessionId || !io) return;
-        const duration = Math.max(0, Math.round(Number(payload?.duration || 0)));
-        const status = cleanStr(payload?.status, 30) || (duration > 0 ? 'completed' : 'ended');
-        io.to(`chat:${targetSessionId}`).emit('call:ended', { sessionId: targetSessionId, duration, status });
-        io.to('admin-room').emit('call:ended', { sessionId: targetSessionId, duration, status });
-        await persistAndBroadcastChatMessage({
-          sessionId: targetSessionId,
-          senderRole: 'admin',
-          senderName: 'Dispatch Call Desk',
-          text: duration > 0 ? `📞 Voice call completed (${duration}s)` : `📞 Voice call ended (${status})`,
-          type: 'call_event',
-          callDuration: duration,
-          callStatus: status
-        });
+        if (!targetSessionId) return;
+        await finishCall(targetSessionId, payload?.duration, payload?.status, 'admin', 'Dispatch Call Desk');
       });
       return;
     }
@@ -2991,13 +3108,23 @@ function attachSocketServer(httpServer: http.Server) {
       });
     });
 
-    // Call Signaling (Visitor)
-    socket.on('call:initiate', () => {
+    // ---------- Call Signaling (Visitor) ----------
+    socket.on('call:initiate', (payload: { callerName?: string }) => {
       if (!io) return;
+      const callerName = cleanStr(payload?.callerName, 100) || socket.data.visitorName || 'Client';
+      activeCalls.set(sessionId, {
+        sessionId,
+        callerName,
+        startedAt: Date.now(),
+        offer: null,
+        candidates: [],
+        accepted: false,
+        answered: false
+      });
       const callerInfo = {
         sessionId,
         callerRole: 'visitor',
-        callerName: socket.data.visitorName || 'Client',
+        callerName,
         timestamp: new Date().toISOString()
       };
       io.to('admin-room').emit('call:incoming', callerInfo);
@@ -3006,6 +3133,8 @@ function attachSocketServer(httpServer: http.Server) {
 
     socket.on('call:offer', (payload: { sdp?: any }) => {
       if (!payload?.sdp) return;
+      const call = activeCalls.get(sessionId);
+      if (call) call.offer = payload.sdp;
       socket.to('admin-room').emit('call:offer', { sessionId, sdp: payload.sdp });
     });
 
@@ -3016,24 +3145,19 @@ function attachSocketServer(httpServer: http.Server) {
 
     socket.on('call:ice_candidate', (payload: { candidate?: any }) => {
       if (!payload?.candidate) return;
+      const call = activeCalls.get(sessionId);
+      if (call && call.candidates.length < 120) call.candidates.push(payload.candidate);
       socket.to('admin-room').emit('call:ice_candidate', { sessionId, candidate: payload.candidate });
     });
 
     socket.on('call:end', async (payload: { duration?: number; status?: string }) => {
-      if (!io) return;
-      const duration = Math.max(0, Math.round(Number(payload?.duration || 0)));
-      const status = cleanStr(payload?.status, 30) || (duration > 0 ? 'completed' : 'ended');
-      io.to(`chat:${sessionId}`).emit('call:ended', { sessionId, duration, status });
-      io.to('admin-room').emit('call:ended', { sessionId, duration, status });
-      await persistAndBroadcastChatMessage({
+      await finishCall(
         sessionId,
-        senderRole: 'visitor',
-        senderName: socket.data.visitorName || 'Client Call',
-        text: duration > 0 ? `📞 Voice call completed (${duration}s)` : `📞 Voice call ended (${status})`,
-        type: 'call_event',
-        callDuration: duration,
-        callStatus: status
-      });
+        payload?.duration,
+        payload?.status,
+        'visitor',
+        socket.data.visitorName || 'Client Call'
+      );
     });
 
     socket.on('disconnect', () => {
@@ -3041,6 +3165,10 @@ function attachSocketServer(httpServer: http.Server) {
       const nextCount = Math.max(0, current - 1);
       if (nextCount === 0) {
         activeVisitorSockets.delete(sessionId);
+        // If the visitor closes the tab mid-call, end the call
+        if (activeCalls.has(sessionId)) {
+          void finishCall(sessionId, 0, 'cancelled', 'visitor', socket.data.visitorName || 'Client Call');
+        }
         if (io) {
           io.to('admin-room').emit('visitor:presence', { sessionId, online: false });
         }
