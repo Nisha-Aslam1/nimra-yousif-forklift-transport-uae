@@ -933,16 +933,16 @@ export const LiveChatWidget: React.FC = () => {
         </section>
       )}
 
-      {/* Floating Launcher Button */}
+    {/* Floating Launcher Button (Top: Live Chat) */}
       <aside
         aria-label="Live Chat Support"
         dir="ltr"
-        className="fixed bottom-16 md:bottom-20 right-4 md:right-5 z-50 group"
+        className="fixed bottom-[9rem] md:bottom-24 right-4 sm:right-5 z-50 group"
       >
         {!isOpen && (
           <div
             dir={isAr ? 'rtl' : 'ltr'}
-            className="absolute bottom-full right-0 mb-2 bg-slate-900 text-white text-xs font-medium px-3 py-1.5 rounded-lg shadow-md opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap pointer-events-none"
+            className="hidden md:block absolute bottom-full right-0 mb-2 bg-slate-900 text-white text-xs font-medium px-3 py-1.5 rounded-lg shadow-md opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap pointer-events-none"
           >
             {isAr ? 'محادثة مباشرة 24/7' : 'Live Dispatch Chat'}
           </div>
@@ -951,7 +951,8 @@ export const LiveChatWidget: React.FC = () => {
           type="button"
           onClick={() => setIsOpen((v) => !v)}
           aria-label={isOpen ? 'Close Live Chat' : 'Open Live Chat'}
-          className="relative bg-[#A9212A] hover:bg-[#8E1B22] text-white p-3.5 rounded-full shadow-lg flex items-center justify-center transition-all duration-200 hover:scale-105 focus:ring-4 focus:ring-red-200"
+          title={isOpen ? (isAr ? 'إغلاق' : 'Close') : isAr ? 'محادثة فورية' : 'Live Chat'}
+          className="relative w-[52px] h-[52px] md:w-14 md:h-14 bg-[#A9212A] hover:bg-[#8E1B22] text-white rounded-full shadow-lg flex items-center justify-center transition-all duration-200 hover:scale-105 focus:ring-4 focus:ring-red-200 cursor-pointer"
         >
           {isOpen ? <X className="w-6 h-6" /> : <MessageSquareText className="w-6 h-6" />}
           {!isOpen && unreadCount > 0 && (
