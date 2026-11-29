@@ -23,8 +23,8 @@ export const BookingConfirmation: React.FC = () => {
     <div className="min-h-screen bg-slate-50 text-slate-900 py-14 sm:py-20 flex items-center justify-center">
       <div className="max-w-2xl w-full mx-auto px-4 sm:px-6">
         <div className="bg-white border border-slate-200 rounded-2xl p-8 sm:p-12 text-center shadow-sm space-y-7">
-          <div className="w-16 h-16 bg-emerald-50 border border-emerald-200 rounded-2xl flex items-center justify-center mx-auto text-emerald-700">
-            <CheckCircle2 className="w-8 h-8" />
+          <div className="w-16 h-16 bg-emerald-50 border border-emerald-200 rounded-2xl flex items-center justify-center mx-auto text-emerald-700 animate-bounce shadow-md">
+            <CheckCircle2 className="w-9 h-9" />
           </div>
 
           <div className="space-y-2.5">

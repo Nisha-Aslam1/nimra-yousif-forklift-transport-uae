@@ -605,43 +605,9 @@ const initialMachinery = [
   }
 ];
 
-const initialBookings = [
-  {
-    id: 'bk-1',
-    booking_reference: 'NIMRA-2026-000001',
-    customer_name: 'Ahmed Al Mazrooei',
-    company_name: 'Emirates Engineering LLC',
-    phone: '+971501234567',
-    whatsapp: '+971501234567',
-    email: 'ahmed@emirateseng.ae',
-    machinery_id: 'mach-2',
-    machinery_category: 'forklifts',
-    capacity: '7 Ton',
-    rental_start_date: '2026-12-01',
-    rental_duration: '3 Months',
-    rental_type: 'Monthly',
-    emirate: 'Dubai',
-    project_location: 'Al Qusais Industrial Area 4, Dubai',
-    operator_required: 'Yes',
-    additional_requirements: 'Require certified operator with safety pass.',
-    booking_status: 'Confirmed',
-    admin_notes: 'Contract signed. Dispatched to Dubai site.',
-    created_at: new Date(Date.now() - 86400000 * 2).toISOString(),
-    updated_at: new Date(Date.now() - 86400000).toISOString()
-  }
-];
+const initialBookings: any[] = [];
 
-const initialInquiries = [
-  {
-    id: 'inq-1',
-    name: 'Rashid Al Nuaimi',
-    phone: '+971523334455',
-    email: 'rashid@nuaimicontracting.ae',
-    message: 'Looking for a long-term monthly rental quotation for two 10-ton forklifts in Sharjah Industrial Area.',
-    status: 'New',
-    created_at: new Date(Date.now() - 3600000 * 12).toISOString()
-  }
-];
+const initialInquiries: any[] = [];
 
 const DEFAULT_SITE_SETTINGS = {
   address_en: 'Al Qusais Industrial Area 4, Dubai, United Arab Emirates',
@@ -865,11 +831,11 @@ async function initDatabase() {
     console.log(`Seeded ${initialMachinery.length} fleet units into MongoDB (${dbName})`);
   }
   const bkCount = await mongoDb.collection('bookings').countDocuments();
-  if (bkCount === 0) {
+  if (bkCount === 0 && initialBookings.length > 0) {
     await mongoDb.collection('bookings').insertMany(initialBookings);
   }
   const inqCount = await mongoDb.collection('inquiries').countDocuments();
-  if (inqCount === 0) {
+  if (inqCount === 0 && initialInquiries.length > 0) {
     await mongoDb.collection('inquiries').insertMany(initialInquiries);
   }
   const settingsDoc = await mongoDb.collection('site_settings').findOne({ key: 'primary' });
