@@ -16,7 +16,7 @@ export const WhatsAppButton: React.FC = () => {
     <aside
       aria-label="WhatsApp Assistance"
       dir="ltr"
-      className="hidden md:block fixed bottom-24 right-5 z-50 group"
+      className="fixed bottom-5 right-5 z-50 group"
     >
       <div
         dir={isAr ? 'rtl' : 'ltr'}
