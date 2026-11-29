@@ -931,22 +931,22 @@ export const LiveChatWidget: React.FC = () => {
         />
       )}
 
-     {/* Floating Circle Toggle Button */}
+     {/* Floating Circle Toggle Button (Top) */}
       <button
         type="button"
         onClick={() => setIsOpen((o) => !o)}
         aria-label="Toggle live dispatch chat"
         title={isOpen ? (isAr ? 'إغلاق' : 'Close') : isAr ? 'محادثة فورية' : 'Live Chat'}
-        className="fixed bottom-5 right-4 sm:right-5 z-50 w-14 h-14 rounded-full bg-[#A9212A] hover:bg-[#8E1B22] text-white shadow-xl flex items-center justify-center transition-transform active:scale-95 border border-white/15 cursor-pointer"
+        className="fixed bottom-24 right-5 z-50 w-14 h-14 rounded-full bg-[#A9212A] hover:bg-[#8E1B22] text-white shadow-xl flex items-center justify-center transition-transform active:scale-95 border border-white/15 cursor-pointer"
       >
         {isOpen ? (
           <X className="w-6 h-6" />
         ) : (
-          <MessageSquareText className="w-6 h-6 text-amber-300" />
-        )}
-        {!isOpen && unreadCount > 0 && (
-          <span className="absolute -top-1 -right-1 bg-amber-400 text-slate-950 text-[10px] font-extrabold rounded-full min-w-[20px] h-5 px-1 flex items-center justify-center shadow-xs">
-            {unreadCount}
+          <span className="relative flex items-center justify-center">
+            <MessageSquareText className="w-6 h-6 text-amber-300" />
+            {unreadCount > 0 && (
+              <span className="w-2.5 h-2.5 rounded-full bg-amber-400 ring-2 ring-[#A9212A] absolute -top-0.5 -right-0.5" />
+            )}
           </span>
         )}
       </button>
