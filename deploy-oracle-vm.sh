@@ -9,7 +9,7 @@ set -euo pipefail
 # Usage:
 #   chmod +x deploy-oracle-vm.sh
 #   sudo ./deploy-oracle-vm.sh
-#   sudo ./deploy-oracle-vm.sh --domain nimrayousaftransport.com --email info@nimrayousaftransport.com
+#   sudo ./deploy-oracle-vm.sh --domain liftfleetuae.com --email info@nimrayousaftransport.com
 # ==============================================================================
 
 DOMAIN=""

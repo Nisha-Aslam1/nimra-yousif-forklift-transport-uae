@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { io, Socket } from 'socket.io-client';
+import type { Socket } from 'socket.io-client';
 import {
   MessageSquareText,
   X,
@@ -11,6 +11,7 @@ import {
   Headphones
 } from 'lucide-react';
 import { useLanguage } from '../context/LanguageContext';
+import { useSiteSettings } from '../context/SiteSettingsContext';
 
 interface ChatMessage {
   id: string;
@@ -41,23 +42,24 @@ const EMIRATES = [
 ];
 
 const QUICK_TOPICS_EN = [
-  'Forklift Rental (1T–10T)',
-  'Mobile Crane / Pickup Crane',
+  'Forklift Rental (1–10 Ton)',
+  'Pickup Crane Rental (2–10 Ton)',
   'Forklift Repair & Maintenance',
   'Buy / Sell Used Forklift',
-  'Transport / 24/7 Recovery'
+  '24/7 Recovery & Trailers (3–10T)'
 ];
 
 const QUICK_TOPICS_AR = [
-  'إيجار رافعة شوكية (1–10 طن)',
-  'رافعة متنقلة / بيك أب كرين',
-  'إصلاح وصيانة الرافعات',
-  'شراء / بيع رافعة مستعملة',
-  'نقل ومقطورات / خدمات ريكفري 24/7'
+  'تأجير رافعة شوكية (1–10 طن)',
+  'تأجير ونش وكرين بيك أب (2–10 طن)',
+  'صيانة وإصلاح الرافعات الشوكية',
+  'بيع / شراء رافعة شوكية مستعملة',
+  'ونش ريكفري ومقطورات 24/7 (3–10 طن)'
 ];
 
 export const LiveChatWidget: React.FC = () => {
   const { lang } = useLanguage();
+  const { settings, telHref } = useSiteSettings();
   const isAr = lang === 'ar';
 
   const [isOpen, setIsOpen] = useState(false);
@@ -142,77 +144,90 @@ export const LiveChatWidget: React.FC = () => {
         // Socket history handler will reconcile on connect
       });
 
-    const socket = io({
-      path: '/socket.io',
-      transports: ['websocket', 'polling'],
-      auth: {
-        role: 'visitor',
-        sessionId: creds.sessionId,
-        sessionToken: creds.sessionToken
-      }
-    });
+    import('socket.io-client')
+      .then(({ io }) => {
+        if (cancelled) return;
+        const socket = io({
+          path: '/socket.io',
+          transports: ['websocket', 'polling'],
+          auth: {
+            role: 'visitor',
+            sessionId: creds.sessionId,
+            sessionToken: creds.sessionToken
+          }
+        });
 
-    socketRef.current = socket;
+        socketRef.current = socket;
 
-    socket.on('connect', () => {
-      setConnected(true);
-    });
+        socket.on('connect', () => {
+          setConnected(true);
+        });
 
-    socket.on('disconnect', () => {
-      setConnected(false);
-    });
+        socket.on('disconnect', () => {
+          setConnected(false);
+        });
 
-    socket.on('connect_error', () => {
-      setConnected(false);
-    });
+        socket.on('connect_error', () => {
+          setConnected(false);
+        });
 
-    socket.on('chat:history', (payload: { messages?: ChatMessage[] }) => {
-      if (!Array.isArray(payload?.messages)) return;
-      setMessages((prev) => {
-        const map = new Map<string, ChatMessage>();
-        for (const m of payload.messages!) map.set(m.id, m);
-        for (const m of prev) {
-          if (m.pending && !map.has(m.id)) map.set(m.id, m);
-        }
-        return Array.from(map.values()).sort((a, b) => a.created_at.localeCompare(b.created_at));
-      });
-    });
+        socket.on('chat:history', (payload: { messages?: ChatMessage[] }) => {
+          if (!Array.isArray(payload?.messages)) return;
+          setMessages((prev) => {
+            const map = new Map<string, ChatMessage>();
+            for (const m of payload.messages!) map.set(m.id, m);
+            for (const m of prev) {
+              if (m.pending && !map.has(m.id)) map.set(m.id, m);
+            }
+            return Array.from(map.values()).sort((a, b) => a.created_at.localeCompare(b.created_at));
+          });
+        });
 
-    socket.on('chat:message', (payload: { sessionId?: string; message?: ChatMessage; clientTempId?: string }) => {
-      const msg = payload?.message;
-      if (!msg) return;
+        socket.on('chat:message', (payload: { sessionId?: string; message?: ChatMessage; clientTempId?: string }) => {
+          const msg = payload?.message;
+          if (!msg) return;
 
-      setMessages((prev) => {
-        const withoutTemp = payload.clientTempId
-          ? prev.filter((m) => m.id !== payload.clientTempId)
-          : prev;
-        if (withoutTemp.some((m) => m.id === msg.id)) {
-          return withoutTemp;
-        }
-        return [...withoutTemp, msg];
-      });
+          setMessages((prev) => {
+            const withoutTemp = payload.clientTempId
+              ? prev.filter((m) => m.id !== payload.clientTempId)
+              : prev;
+            if (withoutTemp.some((m) => m.id === msg.id)) {
+              return withoutTemp;
+            }
+            return [...withoutTemp, msg];
+          });
 
-      if (msg.sender_role === 'admin' && !isOpenRef.current) {
-        setUnreadCount((c) => c + 1);
-      }
-      setAdminTyping(false);
-    });
+          if (msg.sender_role === 'admin' && !isOpenRef.current) {
+            setUnreadCount((c) => c + 1);
+          }
+          setAdminTyping(false);
+        });
 
-    socket.on('chat:typing', (payload: { senderRole?: string; isTyping?: boolean }) => {
-      if (payload?.senderRole === 'admin') {
-        setAdminTyping(Boolean(payload.isTyping));
-      }
-    });
+        socket.on('chat:typing', (payload: { senderRole?: string; isTyping?: boolean }) => {
+          if (payload?.senderRole === 'admin') {
+            setAdminTyping(Boolean(payload.isTyping));
+          }
+        });
 
-    socket.on('chat:status', (payload: { status?: 'open' | 'resolved' }) => {
-      if (payload?.status) {
-        setSessionStatus(payload.status);
-      }
-    });
+        socket.on('chat:status', (payload: { status?: 'open' | 'resolved' }) => {
+          if (payload?.status) {
+            setSessionStatus(payload.status);
+          }
+        });
+
+        socket.on('chat:deleted', () => {
+          sessionStorage.removeItem(CHAT_STORAGE_KEY);
+          setCreds(null);
+          setMessages([]);
+          setSessionStatus('open');
+          setAdminTyping(false);
+        });
+      })
+      .catch(() => {});
 
     return () => {
       cancelled = true;
-      socket.disconnect();
+      socketRef.current?.disconnect();
       socketRef.current = null;
     };
   }, [creds?.sessionId, creds?.sessionToken]);
@@ -335,11 +350,12 @@ export const LiveChatWidget: React.FC = () => {
   const topics = isAr ? QUICK_TOPICS_AR : QUICK_TOPICS_EN;
 
   return (
-    <div dir={isAr ? 'rtl' : 'ltr'}>
+    <div>
       {/* Floating Chat Window */}
       {isOpen && (
         <section
           aria-label="Live Dispatch Chat"
+          dir={isAr ? 'rtl' : 'ltr'}
           className="fixed bottom-20 right-4 sm:right-5 z-50 w-[calc(100vw-2rem)] sm:w-[390px] bg-white border border-slate-200 rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[75vh]"
         >
           {/* Header */}
@@ -349,9 +365,9 @@ export const LiveChatWidget: React.FC = () => {
                 <Headphones className="w-5 h-5 text-amber-300" />
               </div>
               <div className="min-w-0">
-                <h3 className="font-bold text-sm truncate">
+                <p className="font-bold text-sm truncate">
                   {isAr ? 'المحادثة المباشرة – نمرة يوسف' : 'FORKLIFT — Live Dispatch'}
-                </h3>
+                </p>
                 <div className="flex items-center gap-1.5 text-[11px] text-white/90">
                   <span
                     className={`w-2 h-2 rounded-full ${
@@ -413,10 +429,11 @@ export const LiveChatWidget: React.FC = () => {
               )}
 
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                <label htmlFor="chat-visitor-name" className="block text-xs font-semibold text-slate-700 mb-1">
                   {isAr ? 'الاسم الكامل *' : 'Your Name *'}
                 </label>
                 <input
+                  id="chat-visitor-name"
                   type="text"
                   required
                   value={visitorName}
@@ -428,10 +445,11 @@ export const LiveChatWidget: React.FC = () => {
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  <label htmlFor="chat-visitor-phone" className="block text-xs font-semibold text-slate-700 mb-1">
                     {isAr ? 'الهاتف / واتساب *' : 'Phone / WhatsApp *'}
                   </label>
                   <input
+                    id="chat-visitor-phone"
                     type="tel"
                     required
                     value={visitorPhone}
@@ -441,10 +459,11 @@ export const LiveChatWidget: React.FC = () => {
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  <label htmlFor="chat-emirate" className="block text-xs font-semibold text-slate-700 mb-1">
                     {isAr ? 'الإمارة' : 'Emirate'}
                   </label>
                   <select
+                    id="chat-emirate"
                     value={emirate}
                     onChange={(e) => setEmirate(e.target.value)}
                     className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2.5 text-sm text-slate-900 focus:outline-none focus:border-[#A9212A]"
@@ -459,10 +478,11 @@ export const LiveChatWidget: React.FC = () => {
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+                <label htmlFor="chat-topic" className="block text-xs font-semibold text-slate-700 mb-1.5">
                   {isAr ? 'الخدمة المطلوبة' : 'Inquiry Topic'}
                 </label>
                 <select
+                  id="chat-topic"
                   value={equipmentInterest}
                   onChange={(e) => setEquipmentInterest(e.target.value)}
                   className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2.5 text-sm text-slate-900 focus:outline-none focus:border-[#A9212A]"
@@ -476,10 +496,11 @@ export const LiveChatWidget: React.FC = () => {
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                <label htmlFor="chat-initial-msg" className="block text-xs font-semibold text-slate-700 mb-1">
                   {isAr ? 'رسالتك الأولى (اختياري)' : 'How can we help? (Optional)'}
                 </label>
                 <textarea
+                  id="chat-initial-msg"
                   rows={2}
                   value={initialMessage}
                   onChange={(e) => setInitialMessage(e.target.value)}
@@ -511,11 +532,11 @@ export const LiveChatWidget: React.FC = () => {
 
               <div className="text-center pt-1">
                 <a
-                  href="tel:+971551744230"
+                  href={telHref}
                   className="inline-flex items-center gap-1.5 text-xs font-semibold text-amber-700 hover:underline"
                 >
                   <Phone className="w-3.5 h-3.5" />
-                  <span>+971 55 174 4230 (24/7 Urgent Dispatch)</span>
+                  <span>{settings.phone} ({settings.hours_en} Urgent Dispatch)</span>
                 </a>
               </div>
             </form>
@@ -618,10 +639,14 @@ export const LiveChatWidget: React.FC = () => {
       {/* Floating Launcher Button (stacked neatly above WhatsApp button) */}
       <aside
         aria-label="Live Chat Support"
-        className="fixed bottom-20 right-5 z-50 flex flex-col items-end gap-2 group"
+        dir="ltr"
+        className="fixed bottom-16 md:bottom-20 right-4 md:right-5 z-50 group"
       >
         {!isOpen && (
-          <div className="bg-slate-900 text-white text-xs font-medium px-3 py-1.5 rounded-lg shadow-md opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap pointer-events-none">
+          <div
+            dir={isAr ? 'rtl' : 'ltr'}
+            className="absolute bottom-full right-0 mb-2 bg-slate-900 text-white text-xs font-medium px-3 py-1.5 rounded-lg shadow-md opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap pointer-events-none"
+          >
             {isAr ? 'محادثة مباشرة 24/7' : 'Live Dispatch Chat'}
           </div>
         )}
@@ -633,7 +658,7 @@ export const LiveChatWidget: React.FC = () => {
         >
           {isOpen ? <X className="w-6 h-6" /> : <MessageSquareText className="w-6 h-6" />}
           {!isOpen && unreadCount > 0 && (
-            <span className="absolute -top-1 -right-1 min-w-5 h-5 px-1 rounded-full bg-amber-500 text-white text-[11px] font-bold flex items-center justify-center border-2 border-white">
+            <span className="absolute -top-1 -right-1 min-w-5 h-5 px-1 rounded-full bg-slate-900 text-amber-300 text-[11px] font-bold flex items-center justify-center border-2 border-white">
               {unreadCount}
             </span>
           )}

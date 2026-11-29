@@ -1,10 +1,18 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { ShieldCheck, Truck, Clock, MessageCircle, Wrench } from 'lucide-react';
+import { Truck, Clock, MessageCircle, Wrench } from 'lucide-react';
 import { useLanguage } from '../context/LanguageContext';
+import { FleetImage } from '../components/FleetImage';
+import { toLocalizedPath } from '../seo/routeMeta';
+import { trackEvent } from '../utils/analytics';
+import { useSiteSettings } from '../context/SiteSettingsContext';
 
 export const About: React.FC = () => {
   const { lang, t } = useLanguage();
+  const { settings, telHref, mailtoHref, buildWaHref } = useSiteSettings();
+  const isAr = lang === 'ar';
+  const linkTo = (p: string) => toLocalizedPath(p, lang);
+  const addressDisplay = isAr ? settings.address_ar : settings.address_en;
 
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900 py-14 sm:py-20">
@@ -12,15 +20,15 @@ export const About: React.FC = () => {
         {/* Header */}
         <div className="text-center max-w-3xl mx-auto space-y-3">
           <span className="text-amber-700 font-bold uppercase tracking-widest text-xs">
-            {lang === 'ar' ? 'من نحن · منذ عام 2000' : 'About Our Company · Since 2000'}
+            {isAr ? 'من نحن · منذ عام 2000' : 'About Our Company · Since 2000'}
           </span>
           <h1 className="text-3xl sm:text-5xl font-extrabold text-slate-900 tracking-tight">
-            {lang === 'ar' ? 'رافعات شوكية – نمرة يوسف' : 'FORKLIFT — Nimra Yousif'}
+            {isAr ? 'عن شركة نمرة يوسف للرافعات الشوكية في دبي' : 'About Nimra Yousif Forklift in Dubai'}
           </h1>
           <p className="text-slate-600 text-base sm:text-lg leading-relaxed">
-            {lang === 'ar'
-              ? 'منذ عام 2000 نقدم خدمات متكاملة لتأجير وصيانة وبيع وشراء الرافعات الشوكية والمعدات في جميع إمارات الدولة والعين.'
-              : 'Your all-in-one forklift rental, repair, and buy/sell partner operating across the UAE and Al Ain since 2000.'}
+            {isAr
+              ? 'منذ عام 2000 نقدم خدمات متكاملة لتأجير وصيانة وبيع وشراء الرافعات الشوكية، تأجير ونش وكرين بيك أب 2–10 طن، وخدمات الريكفري على مدار 24 ساعة في دبي والإمارات.'
+              : 'Your all-in-one forklift rental, repair, used forklift buy/sell, pickup crane and 24/7 recovery partner operating across Dubai and the UAE since 2000.'}
           </p>
         </div>
 
@@ -28,53 +36,73 @@ export const About: React.FC = () => {
         <div className="bg-white border border-slate-200 rounded-2xl p-7 sm:p-10 lg:p-12 shadow-xs grid grid-cols-1 lg:grid-cols-2 gap-10 lg:gap-12 items-center">
           <div className="space-y-5">
             <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
-              {lang === 'ar' ? 'أكثر من عقدين من الثقة والخبرة الميدانية' : 'Reliable Material Handling Solutions Since 2000'}
+              {isAr ? 'حلول مناولة المواد والمعدات في دبي منذ عام 2000' : 'Reliable Material Handling Solutions Since 2000'}
             </h2>
             <p className="text-slate-600 text-base leading-relaxed">
-              Headquartered in <strong className="text-slate-900">Al Qusais Industrial Area 4, Dubai</strong>, <strong className="text-slate-900">FORKLIFT — Nimra Yousif</strong> (رافعات شوكية – نمرة يوسف) has built a legacy since 2000 as an exclusive forklift rental, repair, and equipment trading enterprise serving contractors, logistics warehouses, factories, and ports.
+              {isAr ? (
+                <>
+                  يقع مقرنا في <strong className="text-slate-900">القصيص الصناعية 4 بدبي</strong>، وتقدم شركة{' '}
+                  <strong className="text-slate-900">نمرة يوسف للرافعات الشوكية</strong> خدماتها منذ عام 2000 للمقاولين والمستودعات والمصانع وشركات اللوجستيات.
+                </>
+              ) : (
+                <>
+                  Headquartered in <strong className="text-slate-900">Al Qusais Industrial Area 4, Dubai</strong>,{' '}
+                  <strong className="text-slate-900">FORKLIFT — Nimra Yousif</strong> (رافعات شوكية – نمرة يوسف) has operated since 2000 as a forklift rental, repair, and equipment trading enterprise serving warehouses, factories, and construction sites.
+                </>
+              )}
             </p>
             <p className="text-slate-600 text-sm leading-relaxed">
-              Whether you need 1T–10T diesel and electric forklifts, compact cranes up to 10T, Bobcats, telehandlers, boomlifts, machinery trailers, 3T–10T recovery trucks, 30+ years mechanical repair expertise, or inspected used equipment buy & sell, we dispatch 24/7 across Dubai, Abu Dhabi, Sharjah, Ajman, Ras Al Khaimah, Umm Al Quwain, Fujairah, and Al Ain.
+              {isAr
+                ? 'نوفر تأجير رافعات شوكية 1–10 طن (ديزل وكهرباء)، تأجير ونش بيك أب 2–10 طن (هياب)، بوبكات، تلي هاندلر، بوم ليفت، صيانة وإصلاح الرافعات الشوكية، بيع وشراء الرافعات المستعملة، وونش ريكفري 3–10 طن على مدار 24 ساعة في دبي والشارقة وعجمان وأبوظبي والإمارات.'
+                : 'Whether you need 1–10 ton diesel and electric forklifts, 2–10 ton pickup cranes (Hiab), Bobcat loaders, telehandlers (boom loaders), boom lifts, experienced workshop repairs, inspected used forklift buy & sell, or 3–10 ton 24/7 recovery trucks and trailers, we dispatch across Dubai, Sharjah, Ajman, Abu Dhabi, and the UAE.'}
             </p>
 
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-4 pt-3">
               <div className="bg-slate-50 p-4 sm:p-5 rounded-xl border border-slate-200">
-                <h4 className="text-[#A9212A] font-extrabold text-2xl tabular-nums">2000</h4>
-                <p className="text-xs text-slate-500 mt-1 font-medium">Established Since</p>
+                <span className="text-[#A9212A] font-extrabold text-2xl tabular-nums block">2000</span>
+                <p className="text-xs text-slate-600 mt-1 font-medium">{isAr ? 'نعمل منذ عام' : 'Operating Since'}</p>
               </div>
               <div className="bg-slate-50 p-4 sm:p-5 rounded-xl border border-slate-200">
-                <h4 className="text-amber-700 font-extrabold text-2xl tabular-nums">30+ Yrs</h4>
-                <p className="text-xs text-slate-500 mt-1 font-medium">Repair Expertise</p>
+                <span className="text-amber-700 font-extrabold text-2xl tabular-nums block">1–10T</span>
+                <p className="text-xs text-slate-600 mt-1 font-medium">{isAr ? 'نطاق الأوزان' : 'Fleet Capacity'}</p>
               </div>
               <div className="bg-slate-50 p-4 sm:p-5 rounded-xl border border-slate-200 col-span-2 sm:col-span-1">
-                <h4 className="text-emerald-700 font-extrabold text-2xl tabular-nums">24 / 7</h4>
-                <p className="text-xs text-slate-500 mt-1 font-medium">UAE & Al Ain</p>
+                <span className="text-emerald-700 font-extrabold text-2xl tabular-nums block">24 / 7</span>
+                <p className="text-xs text-slate-600 mt-1 font-medium">{isAr ? 'تغطية الإمارات' : 'UAE Dispatch'}</p>
               </div>
             </div>
           </div>
 
           <div className="space-y-5">
             <div className="rounded-xl overflow-hidden border border-slate-200 aspect-[4/3] bg-slate-100">
-              <img
-                src="/images/fleet/forklift-20-ton.jpg"
-                alt="FORKLIFT – Nimra Yousif 10 Ton Heavy Forklift UAE"
-                referrerPolicy="no-referrer"
+              <FleetImage
+                src="/images/fleet/forklift-fleet-al-qusais-dubai.webp"
+                alt={isAr ? 'ساحة معدات نمرة يوسف للرافعات الشوكية في القصيص دبي' : 'Nimra Yousif Forklift equipment yard in Al Qusais, Dubai'}
+                loading="eager"
+                fetchPriority="high"
                 className="w-full h-full object-cover"
               />
             </div>
             <div className="bg-slate-50 p-5 rounded-xl border border-slate-200 space-y-1.5">
-              <h4 className="font-bold text-slate-900 text-sm">Al Qusais Yard & Direct Operations Contact</h4>
+              <h3 className="font-bold text-slate-900 text-sm">
+                {isAr ? 'مقر القصيص والتواصل المباشر' : 'Al Qusais Yard & Direct Operations Contact'}
+              </h3>
               <p className="text-sm text-slate-600 leading-relaxed">
-                Location: <strong className="text-slate-900">Al Qusais Industrial Area 4, Dubai, UAE</strong>
+                Location: <strong className="text-slate-900">{addressDisplay}</strong>
                 <br />
                 Phone / WhatsApp:{' '}
-                <a href="tel:+971551744230" className="font-bold text-emerald-700 hover:underline tabular-nums">
-                  +971 55 174 4230
+                <a
+                  href={telHref}
+                  onClick={() => trackEvent('phone_click', { location: 'about_card' })}
+                  className="font-bold text-emerald-700 hover:underline tabular-nums"
+                  dir="ltr"
+                >
+                  {settings.phone}
                 </a>
                 <br />
                 Email:{' '}
-                <a href="mailto:info@nimrayousaftransport.com" className="text-[#A9212A] font-semibold hover:underline">
-                  info@nimrayousaftransport.com
+                <a href={mailtoHref} className="text-[#A9212A] font-semibold hover:underline">
+                  {settings.email}
                 </a>
               </p>
             </div>
@@ -87,9 +115,11 @@ export const About: React.FC = () => {
             <div className="w-11 h-11 bg-amber-50 border border-amber-200 rounded-xl flex items-center justify-center text-amber-700">
               <Truck className="w-5 h-5" />
             </div>
-            <h3 className="text-lg font-bold text-slate-900">Complete 1T–10T Fleet</h3>
+            <h3 className="text-lg font-bold text-slate-900">{isAr ? 'أسطول 1 إلى 10 طن متكامل' : 'Complete 1–10 Ton Fleet'}</h3>
             <p className="text-slate-600 text-sm leading-relaxed">
-              From compact warehouse forklifts and aerial boomlifts to 10-ton industrial lifters, compact cranes, trailers, and 3–10T recovery vehicles.
+              {isAr
+                ? 'من الرافعات الشوكية 1–10 طن وونش بيك أب 2–10 طن حتى بوبكات وتلي هاندلر وبوم ليفت وريكفري 3–10 طن.'
+                : 'From warehouse electric forklifts and 10-ton diesel lifters to 2–10 ton pickup cranes, Bobcat, telehandler, boom lift, and 3–10 ton recovery trucks.'}
             </p>
           </div>
 
@@ -97,9 +127,11 @@ export const About: React.FC = () => {
             <div className="w-11 h-11 bg-amber-50 border border-amber-200 rounded-xl flex items-center justify-center text-amber-700">
               <Wrench className="w-5 h-5" />
             </div>
-            <h3 className="text-lg font-bold text-slate-900">30+ Years Repair Mastery</h3>
+            <h3 className="text-lg font-bold text-slate-900">{isAr ? 'ورشة صيانة وفنيون مختصون' : 'Experienced Forklift Technicians'}</h3>
             <p className="text-slate-600 text-sm leading-relaxed">
-              Factory-grade diagnostics, hydraulic rebuilds, engine overhauls, used equipment restoration, and field breakdown repair by seasoned technicians.
+              {isAr
+                ? 'فحص شامل وإصلاح المحركات والهيدروليك والأنظمة الكهربائية في ورشة القصيص أو مباشرة في موقع العمل.'
+                : 'Workshop and on-site diagnostics covering engine repairs, hydraulic cylinders, transmission servicing, electrical faults, and used equipment refurbishment.'}
             </p>
           </div>
 
@@ -107,9 +139,11 @@ export const About: React.FC = () => {
             <div className="w-11 h-11 bg-amber-50 border border-amber-200 rounded-xl flex items-center justify-center text-amber-700">
               <Clock className="w-5 h-5" />
             </div>
-            <h3 className="text-lg font-bold text-slate-900">24/7 Transparent Dispatch</h3>
+            <h3 className="text-lg font-bold text-slate-900">{isAr ? 'خدمة 24/7 في دبي والإمارات' : '24/7 Dubai & UAE Operations'}</h3>
             <p className="text-slate-600 text-sm leading-relaxed">
-              Competitive affordable pricing, punctual mobilization, and round-the-clock operational support across every Emirate including Al Ain.
+              {isAr
+                ? 'متاحون على مدار الساعة لتوصيل المعدات أو التدخل السريع في دبي، الشارقة، عجمان وأبوظبي.'
+                : 'Round-the-clock dispatch for rentals, crane lifting, workshop recovery, and site breakdowns across Dubai, Sharjah, Ajman, Abu Dhabi, and UAE.'}
             </p>
           </div>
         </div>
@@ -119,27 +153,30 @@ export const About: React.FC = () => {
           <span className="text-amber-700 font-bold uppercase tracking-widest text-xs">
             24/7 Operations Desk · Al Qusais Dubai
           </span>
-          <h3 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
-            Ready to Rent, Repair, Buy or Sell Forklifts in UAE?
-          </h3>
+          <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
+            {isAr ? 'هل تحتاج لتأجير أو صيانة أو شراء رافعة شوكية؟' : 'Need Forklift Rental, Repair, Pickup Crane or Recovery in Dubai?'}
+          </h2>
           <p className="text-slate-600 text-sm max-w-xl mx-auto leading-relaxed">
-            Contact FORKLIFT – Nimra Yousif today at +971 55 174 4230 for immediate rates and mobilization anywhere in the Emirates.
+            {isAr
+              ? `اتصل بشركة نمرة يوسف على الرقم ${settings.phone} أو اطلب عرض سعر مباشر.`
+              : `Contact Nimra Yousif today at ${settings.phone} or request a quote online.`}
           </p>
           <div className="flex flex-wrap items-center justify-center gap-3.5 pt-2">
             <Link
-              to="/book"
+              to={linkTo('/get-a-quote/')}
               className="bg-[#A9212A] hover:bg-[#8E1B22] text-white font-semibold px-7 py-3.5 rounded-xl text-sm shadow-xs transition-colors"
             >
               {t('bookMachinery')}
             </Link>
             <a
-              href="https://wa.me/971551744230"
+              href={buildWaHref()}
               target="_blank"
               rel="noopener noreferrer"
-              className="bg-emerald-600 hover:bg-emerald-500 text-white font-semibold px-7 py-3.5 rounded-xl text-sm shadow-xs flex items-center gap-2 transition-colors"
+              onClick={() => trackEvent('whatsapp_click', { location: 'about_cta' })}
+              className="bg-emerald-700 hover:bg-emerald-800 text-white font-semibold px-7 py-3.5 rounded-xl text-sm shadow-xs flex items-center gap-2 transition-colors"
             >
               <MessageCircle className="w-4 h-4 fill-current" />
-              <span>WhatsApp +971 55 174 4230</span>
+              <span dir="ltr">WhatsApp {settings.whatsapp}</span>
             </a>
           </div>
         </div>

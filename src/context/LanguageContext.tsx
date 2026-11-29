@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import React, { createContext, useContext, useState, useCallback } from 'react';
 
 type Language = 'en' | 'ar';
 
@@ -11,8 +11,8 @@ interface LanguageContextType {
 
 const translations: Record<string, Record<Language, string>> = {
   announcement: {
-    en: 'FORKLIFT · NIMRA YOUSIF (SINCE 2000) — 24/7 FORKLIFT RENTAL, REPAIR & BUY/SELL ACROSS UAE · +971 55 174 4230',
-    ar: 'رافعات شوكية · نمرة يوسف (منذ عام 2000) — تأجير وصيانة وبيع وشراء الرافعات 24/7 في جميع الإمارات · 971551744230+'
+    en: 'FORKLIFT · NIMRA YOUSIF (SINCE 2000) — 24/7 FORKLIFT RENTAL, REPAIR & BUY/SELL IN DUBAI & UAE · +971 55 174 4230',
+    ar: 'رافعات شوكية · نمرة يوسف (منذ 2000) — تأجير وصيانة وبيع وشراء الرافعات والونش والريكفري 24/7 في دبي والإمارات · 971551744230+'
   },
   companyName: {
     en: 'FORKLIFT',
@@ -23,57 +23,63 @@ const translations: Record<string, Record<Language, string>> = {
     ar: 'نمرة يوسف'
   },
   tagline: {
-    en: 'All-in-One Forklift Rental, Repair & Buy/Sell Solutions Across UAE Since 2000',
-    ar: 'حلول متكاملة لتأجير وصيانة وبيع وشراء الرافعات الشوكية والمعدات في الإمارات منذ عام 2000'
+    en: 'Forklift Rental (1–10 Ton), Repair, Used Sales, Pickup Cranes & 24/7 Recovery Since 2000',
+    ar: 'تأجير رافعات شوكية (1–10 طن)، صيانة، بيع وشراء المستعمل، ونش بيك أب وريكفري 24 ساعة منذ عام 2000'
   },
   home: { en: 'Home', ar: 'الرئيسية' },
   aboutUs: { en: 'About Us', ar: 'من نحن' },
-  machinery: { en: 'Our Fleet', ar: 'الأسطول' },
-  services: { en: 'Services', ar: 'خدماتنا' },
-  forkliftRental: { en: 'Forklift Rental', ar: 'تأجير الرافعات' },
-  mobileCrane: { en: 'Mobile Cranes', ar: 'الكرينات المتنقلة' },
-  repairServices: { en: 'Repair Services', ar: 'خدمات الصيانة' },
-  usedBuySell: { en: 'Used Buy & Sell', ar: 'بيع وشراء المستعمل' },
-  contactUs: { en: 'Contact Us', ar: 'اتصل بنا' },
+  machinery: { en: 'Fleet', ar: 'الأسطول' },
+  services: { en: 'Services', ar: 'الخدمات' },
+  forkliftRental: { en: 'Forklift Rental', ar: 'تأجير رافعات شوكية' },
+  pickupCrane: { en: 'Pickup Cranes', ar: 'ونش وكرين بيك أب' },
+  repairServices: { en: 'Repair & Maintenance', ar: 'صيانة الرافعات' },
+  usedBuySell: { en: 'Used Forklifts', ar: 'مستعمل للبيع والشراء' },
+  recoveryServices: { en: 'Recovery 24/7', ar: 'ونش ريكفري 24/7' },
+  contactUs: { en: 'Contact', ar: 'اتصل بنا' },
   faq: { en: 'FAQ', ar: 'الأسئلة الشائعة' },
-  requestQuote: { en: 'Book An Appointment', ar: 'احجز موعداً الآن' },
-  bookMachinery: { en: 'Book Your Forklift', ar: 'احجز رافعتك' },
+  requestQuote: { en: 'Get a Quote', ar: 'طلب عرض سعر' },
+  bookMachinery: { en: 'Get a Quote', ar: 'اطلب عرض سعر' },
   whatsappUs: { en: 'WhatsApp Us', ar: 'واتساب' },
-  adminPortal: { en: 'Admin Portal', ar: 'بوابة الإدارة' },
-  exploreMachinery: { en: 'Explore Full Fleet', ar: 'استكشف الأسطول الكامل' },
-  availability247: { en: '24/7 Assistance', ar: 'دعم 24/7' },
-  uaeCoverage: { en: 'All Emirates & Al Ain', ar: 'جميع الإمارات والعين' },
-  reliableFleet: { en: '1T – 10T Fleet', ar: 'أسطول 1 – 10 طن' },
-  whyChooseUs: { en: 'Why Choose FORKLIFT — Nimra Yousif?', ar: 'لماذا تختار رافعات شوكية — نمرة يوسف؟' },
-  howItWorks: { en: 'How Our Rental & Service Process Works', ar: 'كيف نخدم مشروعك خطوة بخطوة' },
-  step1Title: { en: 'Choose Equipment or Service', ar: 'اختر المعدة أو الخدمة' },
-  step1Desc: { en: 'Select from 1–10T forklifts, cranes up to 10T, Bobcats, boomlifts, trailers, repair, or buy/sell.', ar: 'اختر من رافعات 1–10 طن، كرينات حتى 10 طن، بوبكات، بوم ليفت، مقطورات، الصيانة أو البيع والشراء.' },
-  step2Title: { en: 'Submit Quick Request', ar: 'أرسل طلبك السريع' },
-  step2Desc: { en: 'Share your capacity, UAE emirate, and dates online or via +971 55 174 4230.', ar: 'أرسل السعة المطلوبة والإمارة والتواريخ أونلاين أو عبر الرقم 971551744230+.' },
-  step3Title: { en: 'Expert Team Review', ar: 'مراجعة الفريق المختص' },
-  step3Desc: { en: 'Our Al Qusais operations desk confirms fleet availability and affordable pricing rapidly.', ar: 'يقوم فريقنا في القصيص دبي بتأكيد التوافر وأفضل سعر فوراً.' },
-  step4Title: { en: 'On-Time Dispatch 24/7', ar: 'توصيل فوري في الموعد 24/7' },
-  step4Desc: { en: 'Equipment and skilled staff arrive on schedule across Dubai, Abu Dhabi, Sharjah & all Emirates.', ar: 'تصل المعدات والفنيون في الوقت المحدد إلى دبي وأبوظبي والشارقة وجميع الإمارات.' },
-  allEmiratesTitle: { en: 'Serving All UAE Emirates & Al Ain', ar: 'نخدم جميع إمارات الدولة والعين' },
-  abuDhabi: { en: 'Abu Dhabi', ar: 'أبوظبي' },
-  dubai: { en: 'Dubai', ar: 'دبي' },
-  sharjah: { en: 'Sharjah', ar: 'الشارقة' },
-  ajman: { en: 'Ajman', ar: 'عجمان' },
-  ummAlQuwain: { en: 'Umm Al Quwain', ar: 'أم القيوين' },
-  rasAlKhaimah: { en: 'Ras Al Khaimah', ar: 'رأس الخيمة' },
-  fujairah: { en: 'Fujairah', ar: 'الفجيرة' },
+  exploreMachinery: { en: 'Browse Fleet', ar: 'تصفح الأسطول' },
+  whyChooseUs: { en: 'Why Choose Nimra Yousif Forklift?', ar: 'لماذا تختار نمرة يوسف للرافعات الشوكية؟' },
+  howItWorks: { en: 'How Our Rental & Dispatch Process Works', ar: 'كيف نخدم مشروعك خطوة بخطوة' },
+  step1Title: { en: 'Select Machine & Tonnage', ar: 'اختر المعدة والوزن' },
+  step1Desc: {
+    en: 'Choose 1–10 ton forklifts, 2–10 ton pickup cranes, Bobcat, telehandler, boom lift, trailers, repair or 3–10 ton recovery.',
+    ar: 'اختر رافعة شوكية 1–10 طن، ونش بيك أب 2–10 طن، بوبكات، تلي هاندلر، بوم ليفت، صيانة أو ريكفري 3–10 طن.'
+  },
+  step2Title: { en: 'Send Dates & Site Location', ar: 'أرسل المدة وموقع العمل' },
+  step2Desc: {
+    en: 'Share tonnage, rental period and UAE site location via form, phone or WhatsApp (+971 55 174 4230).',
+    ar: 'حدد السعة المطلوبة والمدة وموقع العمل في الإمارات عبر النموذج أو الهاتف أو الواتساب (971551744230+).'
+  },
+  step3Title: { en: 'Clear Quote & Scheduling', ar: 'تأكيد السعر والتنسيق' },
+  step3Desc: {
+    en: 'Our Al Qusais dispatch desk confirms unit availability and sends clear pricing quickly.',
+    ar: 'يتولى فريق القصيص لدينا تأكيد التوافر وتقديم عرض سعر واضح وسريع لمشروعك.'
+  },
+  step4Title: { en: '24/7 Delivery to Your Site', ar: 'توصيل للموقع على مدار الساعة' },
+  step4Desc: {
+    en: 'Delivered to sites across Dubai, Sharjah, Ajman, Abu Dhabi and the UAE with optional operators.',
+    ar: 'توصيل منتظم لمواقع العمل في دبي والشارقة وعجمان وأبوظبي وجميع الإمارات مع خيار المشغل المعتمد.'
+  },
   capacity: { en: 'Capacity', ar: 'السعة' },
   model: { en: 'Model', ar: 'الموديل' },
   viewDetails: { en: 'View Details', ar: 'عرض التفاصيل' },
-  bookNow: { en: 'Book Now', ar: 'احجز الآن' },
-  searchPlaceholder: { en: 'Search forklifts, cranes, bobcat, lowbed, recovery...', ar: 'ابحث عن رافعة، كرين، بوبكات، لوبيد، ريكفري...' },
+  bookNow: { en: 'Request Quote', ar: 'اطلب عرض سعر' },
+  searchPlaceholder: {
+    en: 'Search forklifts, pickup cranes, bobcat, telehandler, recovery...',
+    ar: 'ابحث عن رافعة شوكية، ونش بيك أب، بوبكات، تلي هاندلر، ريكفري...'
+  },
   allCategories: { en: 'All Fleet', ar: 'جميع المعدات' },
-  forklifts: { en: 'Forklifts (1T–10T)', ar: 'رافعات شوكية (1–10 طن)' },
-  cranes: { en: 'Cranes (Up to 10T)', ar: 'كرينات (حتى 10 طن)' },
-  earthmoving: { en: 'Access & Earthmoving', ar: 'معدات الرفع والحفر' },
-  transport: { en: 'Lowbed, Pickup & Recovery', ar: 'النقل والريكفري' },
-  needHelp: { en: 'Get in Touch Today for All Your Forklift Requirements', ar: 'تواصل معنا اليوم لجميع احتياجاتك من الرافعات الشوكية' },
-  callOrWhatsApp: { en: 'Call or WhatsApp Al Qusais, Dubai desk 24/7 at +971 55 174 4230', ar: 'اتصل أو راسل مكتبنا في القصيص دبي 24/7 على 971551744230+' }
+  forklifts: { en: 'Forklifts (1–10 Ton)', ar: 'رافعات شوكية (1–10 طن)' },
+  cranes: { en: 'Pickup Cranes (2–10 Ton)', ar: 'ونش بيك أب (2–10 طن)' },
+  earthmoving: { en: 'Bobcat, Telehandler & Boom Lift', ar: 'بوبكات وتلي هاندلر وبوم ليفت' },
+  transport: { en: 'Trailers & Recovery (3–10 Ton)', ar: 'مقطورات وريكفري (3–10 طن)' },
+  needHelp: {
+    en: 'Need a Forklift, Pickup Crane, Repair or Recovery in Dubai?',
+    ar: 'هل تحتاج رافعة شوكية أو ونش بيك أب أو صيانة أو ريكفري في دبي؟'
+  }
 };
 
 const LanguageContext = createContext<LanguageContextType>({
@@ -84,28 +90,26 @@ const LanguageContext = createContext<LanguageContextType>({
 });
 
 export const LanguageProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [lang, setLangState] = useState<Language>('en');
+  const initialAr = typeof window !== 'undefined' && window.location.pathname.startsWith('/ar');
+  const [lang, setLangState] = useState<Language>(initialAr ? 'ar' : 'en');
 
-  const setLang = (newLang: Language) => {
+  const setLang = useCallback((newLang: Language) => {
     setLangState(newLang);
-    document.documentElement.lang = newLang;
-    document.documentElement.dir = newLang === 'ar' ? 'rtl' : 'ltr';
-    localStorage.setItem('nimra_lang', newLang);
-  };
-
-  useEffect(() => {
-    const saved = localStorage.getItem('nimra_lang') as Language;
-    if (saved === 'ar' || saved === 'en') {
-      setLang(saved);
+    if (typeof document !== 'undefined') {
+      document.documentElement.lang = newLang;
+      document.documentElement.dir = newLang === 'ar' ? 'rtl' : 'ltr';
     }
   }, []);
 
-  const t = (key: string): string => {
-    if (translations[key] && translations[key][lang]) {
-      return translations[key][lang];
-    }
-    return key;
-  };
+  const t = useCallback(
+    (key: string): string => {
+      if (translations[key] && translations[key][lang]) {
+        return translations[key][lang];
+      }
+      return key;
+    },
+    [lang]
+  );
 
   const dir = lang === 'ar' ? 'rtl' : 'ltr';
 

@@ -1,45 +1,86 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { Wrench, ShieldCheck, Clock, CheckCircle2, MessageCircle, Phone, ArrowRight } from 'lucide-react';
+import { Wrench, ShieldCheck, Clock, CheckCircle2, MessageCircle, Phone, ArrowRight, HelpCircle } from 'lucide-react';
 import { useLanguage } from '../context/LanguageContext';
+import { FleetImage } from '../components/FleetImage';
+import { toLocalizedPath } from '../seo/routeMeta';
+import { trackEvent } from '../utils/analytics';
+import { useSiteSettings } from '../context/SiteSettingsContext';
 
 export const RepairServices: React.FC = () => {
   const { lang } = useLanguage();
+  const { settings, telHref, buildWaHref } = useSiteSettings();
+  const isAr = lang === 'ar';
+  const linkTo = (p: string) => toLocalizedPath(p, lang);
 
   const repairCapabilities = [
     {
       num: '01',
-      title: lang === 'ar' ? 'إصلاح المحركات وناقل الحركة' : 'Engine & Transmission Overhaul',
-      desc:
-        lang === 'ar'
-          ? 'تشخيص وإصلاح كامل لمحركات الديزل والغاز والأنظمة الكهربائية وناقل الحركة لجميع ماركات الرافعات الشوكية.'
-          : 'Complete diagnostics, top-to-bottom rebuilds, and servicing for diesel, LPG, and electric forklift powertrains and automatic transmissions.'
+      title: isAr ? 'صيانة المحركات ونواقل الحركة' : 'Engine & Transmission Servicing',
+      desc: isAr
+        ? 'تشخيص وإصلاح أعطال محركات الديزل والغاز والأنظمة الكهربائية ونواقل الحركة لجميع الرافعات الشوكية.'
+        : 'Diagnostics, troubleshooting, and overhauls for diesel, LPG, and electric forklift powertrains and transmissions.'
     },
     {
       num: '02',
-      title: lang === 'ar' ? 'صيانة الأنظمة الهيدروليكية والرفع' : 'Hydraulic Systems & Mast Repair',
-      desc:
-        lang === 'ar'
-          ? 'إصلاح الأسطوانات الهيدروليكية والمضخات والخراطيم وسلاسل الرفع بدقة لضمان أقصى درجات الأمان في المواقع.'
-          : 'Cylinder resealing, pump replacement, control valve calibration, mast chain tensioning, and fork alignment inspected to UAE safety standards.'
+      title: isAr ? 'إصلاح الأنظمة الهيدروليكية للرافعات' : 'Forklift Hydraulic Repair & Mast Alignment',
+      desc: isAr
+        ? 'إصلاح الأسطوانات والمضخات والخراطيم الهيدروليكية وضبط سلاسل الرفع لضمان التشغيل الآمن.'
+        : 'Hydraulic cylinder resealing, pump and control-valve servicing, hose replacement, mast chain adjustment, and fork inspection.'
     },
     {
       num: '03',
-      title: lang === 'ar' ? 'الفحص الوقائي والصيانة الميدانية' : 'Preventive Maintenance & On-Site Service',
-      desc:
-        lang === 'ar'
-          ? 'عقود صيانة دورية وفحص شامل في موقع العمل لتقليل الأعطال المفاجئة وتخفيض تكاليف التشغيل.'
-          : 'Scheduled preventive servicing and mobile field workshops dispatched directly to your warehouse or construction site to maximize uptime.'
+      title: isAr ? 'عقود الصيانة السنوية والوقائية' : 'Annual Maintenance Contracts (AMC)',
+      desc: isAr
+        ? 'عقود صيانة دورية ووقائية للشركات والمستودعات لتقليل التوقفات المفاجئة وإطالة عمر الأسطول.'
+        : 'Forklift annual maintenance contracts in the UAE covering scheduled inspections, oil & filter changes, and preventive servicing.'
     },
     {
       num: '04',
-      title: lang === 'ar' ? 'استجابة طوارئ على مدار 24/7' : '24/7 Emergency Breakdown Support',
-      desc:
-        lang === 'ar'
-          ? 'فنيون متخصصون جاهزون للتحرك الفوري في دبي وأبوظبي والشارقة وجميع الإمارات لإصلاح الأعطال في الموقع.'
-          : 'Rapid roadside and job-site breakdown mechanics covering Al Qusais, JAFZA, Mussafah, Sharjah, and all 7 UAE Emirates around the clock.'
+      title: isAr ? 'إصلاح الأعطال الميدانية وتوفير قطع الغيار' : 'On-Site Breakdown Repair & Spare Parts',
+      desc: isAr
+        ? 'فحص وإصلاح الأعطال في موقع العمل وتوفير قطع غيار الرافعات الشوكية في القصيص دبي والإمارات على مدار 24/7.'
+        : 'On-site forklift repair across Dubai, Sharjah, Ajman, and Abu Dhabi plus forklift spare parts supply from Al Qusais Industrial Area 4.'
     }
   ];
+
+  const faqs = isAr
+    ? [
+        {
+          q: 'هل تقومون بصيانة الرافعات الشوكية في موقع العمل أم في الورشة؟',
+          a: 'نوفر الخدمتين: ورشة متكاملة في القصيص الصناعية 4 بدبي بالإضافة إلى فنيين متحركين لإصلاح الأعطال في موقع عملك.'
+        },
+        {
+          q: 'ما أنواع الأعطال التي يصلحها فنيو الصيانة لديكم؟',
+          a: 'نغطي أعطال المحركات، الأنظمة الهيدروليكية، الصاري والسلاسل، الفرامل، التوجيه، والأنظمة الكهربائية لرافعات 1 إلى 10 طن.'
+        },
+        {
+          q: 'هل تتوفر عقود صيانة سنوية لأساطيل الشركات والمستودعات؟',
+          a: 'نعم، نقدم عقود صيانة دورية وسنوية مخصصة لعدد الرافعات وساعات التشغيل في دبي والإمارات.'
+        },
+        {
+          q: 'هل تتوفر قطع غيار للرافعات الشوكية في دبي؟',
+          a: 'نعم، تتوفر لدينا قطع الغيار الأساسية والاستهلاكية وأجزاء الصيانة لتقليل وقت توقف المعدة.'
+        }
+      ]
+    : [
+        {
+          q: 'Do you provide on-site forklift repair across Dubai and the UAE?',
+          a: 'Yes. We run mobile repair technicians for on-site forklift breakdown repair as well as a dedicated workshop in Al Qusais Industrial Area 4, Dubai.'
+        },
+        {
+          q: 'Which forklift faults do your technicians fix?',
+          a: 'Our experienced technicians handle engine faults, forklift hydraulic repair, transmission issues, steering, brakes, electrical diagnostics, and mast servicing on 1–10 ton machines.'
+        },
+        {
+          q: 'Can businesses sign a forklift annual maintenance contract in the UAE?',
+          a: 'Yes. Warehouse operators and contractors can book scheduled preventive servicing under customized forklift annual maintenance contracts.'
+        },
+        {
+          q: 'Do you supply forklift spare parts in Dubai?',
+          a: 'Yes. We supply replacement hoses, seals, filters, electrical components, and mechanical wear parts to keep your forklifts running safely.'
+        }
+      ];
 
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900 py-14 sm:py-20">
@@ -48,41 +89,43 @@ export const RepairServices: React.FC = () => {
         <div className="bg-white border border-slate-200 rounded-2xl p-7 sm:p-10 lg:p-12 shadow-xs grid grid-cols-1 lg:grid-cols-2 gap-10 items-center">
           <div className="space-y-5">
             <span className="text-amber-700 font-bold uppercase tracking-widest text-xs">
-              {lang === 'ar' ? 'رافعات شوكية · نمرة يوسف — خبرة تتجاوز 30 عاماً' : 'FORKLIFT · Nimra Yousif — 30+ Years Expertise'}
+              {isAr ? 'نمرة يوسف · صيانة الرافعات الشوكية منذ عام 2000' : 'Nimra Yousif · Al Qusais Workshop Since 2000'}
             </span>
             <h1 className="text-3xl sm:text-5xl font-extrabold text-slate-900 tracking-tight leading-tight">
-              {lang === 'ar' ? 'خدمات صيانة وإصلاح الرافعات الشوكية في الإمارات' : 'Forklift & Machinery Repair Services UAE'}
+              {isAr ? 'صيانة وإصلاح الرافعات الشوكية في دبي' : 'Forklift Repair & Maintenance in Dubai'}
             </h1>
             <p className="text-slate-600 text-base leading-relaxed">
-              {lang === 'ar'
-                ? 'نمتلك أكثر من 30 عاماً من الخبرة في صيانة وإصلاح جميع أنواع الرافعات الشوكية والمعدات الثقيلة في الإمارات لتقليل تكاليف الصيانة وضمان استمرارية عملك.'
-                : 'With over 30 years of hands-on expertise in all kinds of forklift and material-handling repairs, our specialists reduce your maintenance costs and keep your fleet running at peak reliability across Dubai and the UAE.'}
+              {isAr
+                ? 'نقدم خدمات صيانة رافعات شوكية في دبي والإمارات تشمل إصلاح الأعطال الميدانية، الهيدروليك، المحركات، الكهرباء، توفير قطع غيار الرافعات وعقود الصيانة السنوية في ورشتنا بالقصيص ومواقع العمل على مدار 24 ساعة.'
+                : 'Dependable forklift repair in Dubai and ongoing forklift maintenance across the UAE since 2000. Our experienced technicians handle on-site forklift repair, breakdown recovery, hydraulic and engine faults, electrical diagnostics, forklift spare parts in Dubai, and annual maintenance contracts 24/7.'}
             </p>
             <div className="flex flex-wrap gap-3.5 pt-2">
               <Link
-                to="/book?category=forklifts"
+                to={linkTo('/get-a-quote/?category=repair')}
                 className="bg-[#A9212A] hover:bg-[#8E1B22] text-white font-semibold px-7 py-3.5 rounded-xl text-sm shadow-xs transition-colors flex items-center gap-2"
               >
                 <Wrench className="w-4 h-4" />
-                <span>{lang === 'ar' ? 'احجز فني صيانة الآن' : 'Schedule Repair Service'}</span>
+                <span>{isAr ? 'احجز فني صيانة الآن' : 'Book a Forklift Technician'}</span>
               </Link>
               <a
-                href="https://wa.me/971551744230?text=Hello%20FORKLIFT%20-%20Nimra%20Yousif,%20I%20need%20forklift%20repair%20service."
+                href={buildWaHref('Hello Nimra Yousif, I need forklift repair or maintenance service.')}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="bg-emerald-600 hover:bg-emerald-500 text-white font-semibold px-7 py-3.5 rounded-xl text-sm shadow-xs flex items-center gap-2 transition-colors"
+                onClick={() => trackEvent('whatsapp_click', { location: 'repair_hero' })}
+                className="bg-emerald-700 hover:bg-emerald-800 text-white font-semibold px-7 py-3.5 rounded-xl text-sm shadow-xs flex items-center gap-2 transition-colors"
               >
                 <MessageCircle className="w-4 h-4 fill-current" />
-                <span>WhatsApp +971 55 174 4230</span>
+                <span dir="ltr">WhatsApp {settings.whatsapp}</span>
               </a>
             </div>
           </div>
 
           <div className="rounded-xl overflow-hidden border border-slate-200 aspect-[4/3] bg-slate-100">
-            <img
-              src="/images/fleet/forklift-15-ton.jpg"
-              alt="FORKLIFT Nimra Yousif Workshop and Repair Service Dubai UAE"
-              referrerPolicy="no-referrer"
+            <FleetImage
+              src="/images/fleet/forklift-repair-maintenance-dubai.webp"
+              alt={isAr ? 'فني صيانة يقوم بإصلاح النظام الهيدروليكي لرافعة شوكية في دبي' : 'Technician repairing a forklift hydraulic system in Dubai'}
+              loading="eager"
+              fetchPriority="high"
               className="w-full h-full object-cover"
             />
           </div>
@@ -92,10 +135,10 @@ export const RepairServices: React.FC = () => {
         <div className="space-y-8">
           <div className="text-center max-w-2xl mx-auto space-y-2">
             <span className="text-amber-700 font-bold uppercase tracking-widest text-xs">
-              {lang === 'ar' ? 'حلول الصيانة المتخصصة' : 'Workshop & Field Engineering'}
+              {isAr ? 'خدمات الورشة والصيانة الميدانية' : 'Workshop & Mobile Technicians'}
             </span>
             <h2 className="text-3xl font-extrabold text-slate-900 tracking-tight">
-              {lang === 'ar' ? 'نصلح جميع أنواع الرافعات الشوكية والمعدات' : 'Complete Forklift & Equipment Repair Capabilities'}
+              {isAr ? 'خدمات صيانة وإصلاح الرافعات الشوكية المتكاملة' : 'On-Site Forklift Breakdown Repair & Workshop Services'}
             </h2>
           </div>
 
@@ -105,9 +148,7 @@ export const RepairServices: React.FC = () => {
                 key={item.num}
                 className="bg-white p-7 sm:p-8 rounded-2xl border border-slate-200 space-y-3 hover:border-slate-300 transition-colors"
               >
-                <div className="text-xs font-mono font-bold text-[#A9212A] tracking-widest">
-                  SERVICE {item.num}
-                </div>
+                <div className="text-xs font-mono font-bold text-[#A9212A] tracking-widest">SERVICE {item.num}</div>
                 <h3 className="text-xl font-bold text-slate-900">{item.title}</h3>
                 <p className="text-slate-600 text-sm leading-relaxed">{item.desc}</p>
               </div>
@@ -119,42 +160,64 @@ export const RepairServices: React.FC = () => {
         <div className="bg-white border border-slate-200 rounded-2xl p-8 sm:p-10 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
           <div className="lg:col-span-8 space-y-4">
             <h2 className="text-2xl font-extrabold text-slate-900 tracking-tight">
-              {lang === 'ar' ? 'ورشة القصيص الصناعية 4 — خدمة سريعة على مدار الساعة' : 'Al Qusais Industrial Area 4 Workshop & 24/7 Mobile Mechanics'}
+              {isAr ? 'ورشة القصيص الصناعية 4 — صيانة على مدار الساعة' : 'Al Qusais Industrial Area 4 Workshop & 24/7 Breakdown Support'}
             </h2>
             <p className="text-slate-600 text-sm leading-relaxed">
-              {lang === 'ar'
-                ? 'نخدم الرافعات الشوكية من 1 إلى 10 طن، البوبكات، التلي هاندلر، الرافعات الهيدروليكية والمعدات الإنشائية بقطع غيار أصلية وضمان جودة.'
-                : 'We service forklifts from 1 to 10 tons along with Bobcats, telehandlers, boomlifts, compact cranes, and recovery trucks using quality parts and fast diagnostic turnaround.'}
+              {isAr
+                ? 'نخدم الرافعات الشوكية من 1 إلى 10 طن وونش البيك أب وبوبكات وتلي هاندلر، كما يمكنك الاطلاع على الرافعات المستعملة للبيع أو طلب عرض سعر للصيانة.'
+                : 'We maintain 1–10 ton forklifts, pickup cranes, Bobcats, and telehandlers. Looking to upgrade an aging machine instead of repairing it? Browse our inspected used forklifts or schedule an inspection today.'}
             </p>
             <div className="flex flex-wrap gap-6 pt-2 text-xs font-semibold text-slate-700">
               <span className="flex items-center gap-1.5">
-                <CheckCircle2 className="w-4 h-4 text-amber-700" /> 30+ Years Repair Experience
+                <CheckCircle2 className="w-4 h-4 text-amber-700" /> Operating Since 2000
               </span>
               <span className="flex items-center gap-1.5">
-                <Clock className="w-4 h-4 text-amber-700" /> 24/7 On-Site Emergency Van
+                <Clock className="w-4 h-4 text-amber-700" /> 24/7 On-Site Support
               </span>
               <span className="flex items-center gap-1.5">
-                <ShieldCheck className="w-4 h-4 text-amber-700" /> Genuine Spare Parts
+                <ShieldCheck className="w-4 h-4 text-amber-700" /> Hydraulic, Engine & Electrical
               </span>
             </div>
           </div>
           <div className="lg:col-span-4 flex flex-col gap-3">
             <a
-              href="tel:+971551744230"
+              href={telHref}
+              onClick={() => trackEvent('phone_click', { location: 'repair_page_cta' })}
               className="bg-[#A9212A] hover:bg-[#8E1B22] text-white font-semibold px-6 py-3.5 rounded-xl text-sm text-center transition-colors flex items-center justify-center gap-2 tabular-nums"
             >
               <Phone className="w-4 h-4" />
-              <span>Call +971 55 174 4230</span>
+              <span dir="ltr">Call {settings.phone}</span>
             </a>
             <Link
-              to="/contact"
+              to={linkTo('/used-forklifts/')}
               className="bg-slate-100 hover:bg-slate-200 text-slate-900 font-semibold px-6 py-3.5 rounded-xl text-sm text-center border border-slate-200 transition-colors flex items-center justify-center gap-2"
             >
-              <span>{lang === 'ar' ? 'اتصل بورشة الصيانة' : 'Request Workshop Visit'}</span>
+              <span>{isAr ? 'تصفح الرافعات المستعملة للبيع' : 'Browse Used Forklifts for Sale'}</span>
               <ArrowRight className="w-4 h-4" />
             </Link>
           </div>
         </div>
+
+        {/* Visible FAQ Section */}
+        <section className="bg-white border border-slate-200 rounded-2xl p-7 sm:p-10 space-y-6" aria-labelledby="repair-faq-heading">
+          <div className="flex items-center gap-2.5 border-b border-slate-200 pb-4">
+            <HelpCircle className="w-5 h-5 text-[#A9212A]" />
+            <h2 id="repair-faq-heading" className="text-2xl font-extrabold text-slate-900">
+              {isAr ? 'الأسئلة الشائعة حول صيانة الرافعات الشوكية' : 'Forklift Repair & Maintenance — Frequently Asked Questions'}
+            </h2>
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            {faqs.map((faq, idx) => (
+              <div key={idx} className="space-y-1.5">
+                <h3 className="font-bold text-slate-900 text-sm sm:text-base flex items-start gap-2">
+                  <CheckCircle2 className="w-4 h-4 text-amber-700 shrink-0 mt-1" />
+                  <span>{faq.q}</span>
+                </h3>
+                <p className="text-slate-600 text-sm leading-relaxed pl-6">{faq.a}</p>
+              </div>
+            ))}
+          </div>
+        </section>
       </div>
     </div>
   );

@@ -1,9 +1,14 @@
 import React, { useState } from 'react';
 import { Phone, MessageCircle, MapPin, Mail, Send, CheckCircle2, AlertCircle } from 'lucide-react';
 import { useLanguage } from '../context/LanguageContext';
+import { trackEvent } from '../utils/analytics';
+import { useSiteSettings } from '../context/SiteSettingsContext';
+import { LazyGoogleMap } from '../components/LazyGoogleMap';
 
 export const Contact: React.FC = () => {
   const { lang } = useLanguage();
+  const { settings, telHref, buildWaHref, mailtoHref } = useSiteSettings();
+  const isAr = lang === 'ar';
   const [form, setForm] = useState({ name: '', phone: '', email: '', message: '' });
   const [loading, setLoading] = useState(false);
   const [success, setSuccess] = useState(false);
@@ -21,10 +26,11 @@ export const Contact: React.FC = () => {
         body: JSON.stringify(form)
       });
       if (!res.ok) throw new Error('Failed to send inquiry');
+      trackEvent('quote_form_submit', { location: 'contact_form' });
       setSuccess(true);
       setForm({ name: '', phone: '', email: '', message: '' });
     } catch (err: any) {
-      setError(err.message || (lang === 'ar' ? 'خطأ في إرسال الاستفسار' : 'Error submitting inquiry'));
+      setError(err.message || (isAr ? 'خطأ في إرسال الاستفسار' : 'Error submitting inquiry'));
     } finally {
       setLoading(false);
     }
@@ -35,24 +41,24 @@ export const Contact: React.FC = () => {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-12">
         <div className="text-center max-w-3xl mx-auto space-y-3">
           <span className="text-amber-700 font-bold uppercase tracking-widest text-xs">
-            {lang === 'ar' ? 'تواصل معنا 24/7' : 'Get in Touch 24/7'}
+            {isAr ? 'القصيص الصناعية 4 · دبي' : 'Al Qusais Industrial Area 4 · Dubai'}
           </span>
           <h1 className="text-3xl sm:text-5xl font-extrabold text-slate-900 tracking-tight">
-            {lang === 'ar' ? 'اتصل بشركة رافعات شوكية – نمرة يوسف' : 'Contact FORKLIFT — Nimra Yousif'}
+            {isAr ? 'اتصل بنا' : 'Contact Us'}
           </h1>
           <p className="text-slate-600 text-base leading-relaxed">
-            {lang === 'ar'
-              ? 'متاحون على مدار 24 ساعة في القصيص الصناعية 4 بدبي لتأجير وصيانة وبيع وشراء الرافعات والمعدات في جميع الإمارات والعين.'
-              : 'Available 24/7 from Al Qusais Industrial Area 4, Dubai for forklift rental, 30+ yr repair services, used buy/sell & fleet dispatch across UAE & Al Ain.'}
+            {isAr
+              ? 'تواصل مع نمرة يوسف في منطقة القصيص الصناعية 4 بدبي لتأجير الرافعات الشوكية 1–10 طن، الصيانة، بيع وشراء المستعمل، ونش كرين بيك أب 2–10 طن والريكفري على مدار 24 ساعة.'
+              : 'Visit or call Nimra Yousif in Al Qusais Industrial Area 4, Dubai for 1–10 ton forklift rental, forklift repair, used forklift buy & sell, 2–10 ton pickup crane rental, and 24/7 recovery across the UAE.'}
           </p>
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-start">
           {/* Contact Details */}
           <div className="lg:col-span-5 bg-white p-7 sm:p-9 rounded-2xl border border-slate-200 shadow-xs space-y-6">
-            <h3 className="text-xl font-bold text-slate-900 border-b border-slate-200 pb-4">
-              {lang === 'ar' ? 'المقر الرئيسي والاتصال' : 'Al Qusais Office & Dispatch'}
-            </h3>
+            <h2 className="text-xl font-bold text-slate-900 border-b border-slate-200 pb-4">
+              {isAr ? 'موقع الورشة وبيانات التواصل' : 'Al Qusais Office & Dispatch'}
+            </h2>
 
             <div className="space-y-5 text-sm">
               <div className="flex items-start gap-4">
@@ -60,13 +66,13 @@ export const Contact: React.FC = () => {
                   <MapPin className="w-5 h-5" />
                 </div>
                 <div>
-                  <h4 className="font-bold text-slate-900">{lang === 'ar' ? 'العنوان ونطاق الخدمة' : 'Workshop Address & UAE Coverage'}</h4>
+                  <h3 className="font-bold text-slate-900">{isAr ? 'العنوان ونطاق الخدمة' : 'Address & UAE Service Area'}</h3>
                   <p className="text-slate-600 mt-1 leading-relaxed">
-                    <strong className="text-slate-900">Al Qusais Industrial Area 4, Dubai, UAE</strong>
+                    <strong className="text-slate-900">{isAr ? settings.address_ar : settings.address_en}</strong>
                     <br />
-                    {lang === 'ar'
-                      ? 'خدمة 24/7 في دبي، أبوظبي، الشارقة، عجمان، رأس الخيمة، أم القيوين، الفجيرة والعين'
-                      : 'Serving Dubai, Abu Dhabi, Sharjah, Ajman, Ras Al Khaimah, Umm Al Quwain, Fujairah & Al Ain'}
+                    {isAr
+                      ? 'دبي، الشارقة، عجمان، أبوظبي، العين، رأس الخيمة، أم القيوين والفجيرة'
+                      : 'Serving Dubai, Sharjah, Ajman, Abu Dhabi & all UAE Emirates'}
                   </p>
                 </div>
               </div>
@@ -76,11 +82,17 @@ export const Contact: React.FC = () => {
                   <Phone className="w-5 h-5" />
                 </div>
                 <div>
-                  <h4 className="font-bold text-slate-900">{lang === 'ar' ? 'الهاتف والعمليات' : 'Phone & 24/7 Dispatch'}</h4>
-                  <a href="tel:+971551744230" className="text-slate-900 hover:text-[#A9212A] font-bold text-base block mt-0.5 tabular-nums">
-                    +971 55 174 4230
+                  <h3 className="font-bold text-slate-900">{isAr ? 'الهاتف (24/7)' : 'Phone (24/7 Dispatch)'}</h3>
+                  <a
+                    href={telHref}
+                    onClick={() => trackEvent('phone_click', { location: 'contact_card' })}
+                    className="text-slate-900 hover:text-[#A9212A] font-bold text-base block mt-0.5 tabular-nums"
+                  >
+                    {settings.phone}
                   </a>
-                  <span className="text-xs text-slate-500">{lang === 'ar' ? 'متاح 24/7 في جميع الإمارات' : 'Available 24/7 · Working Since 2000'}</span>
+                  <span className="text-xs text-slate-500">
+                    {isAr ? `${settings.hours_ar} · منذ عام 2000` : `${settings.hours_en} · Since 2000`}
+                  </span>
                 </div>
               </div>
 
@@ -89,9 +101,9 @@ export const Contact: React.FC = () => {
                   <Mail className="w-5 h-5" />
                 </div>
                 <div>
-                  <h4 className="font-bold text-slate-900">{lang === 'ar' ? 'البريد الإلكتروني' : 'Official Email'}</h4>
-                  <a href="mailto:info@nimrayousaftransport.com" className="text-slate-900 hover:text-[#A9212A] font-semibold block mt-0.5 break-all">
-                    info@nimrayousaftransport.com
+                  <h3 className="font-bold text-slate-900">{isAr ? 'البريد الإلكتروني' : 'Email'}</h3>
+                  <a href={mailtoHref} className="text-slate-900 hover:text-[#A9212A] font-semibold block mt-0.5 break-all">
+                    {settings.email}
                   </a>
                 </div>
               </div>
@@ -101,14 +113,15 @@ export const Contact: React.FC = () => {
                   <MessageCircle className="w-5 h-5" />
                 </div>
                 <div>
-                  <h4 className="font-bold text-slate-900">{lang === 'ar' ? 'واتساب الأعمال' : 'WhatsApp Business'}</h4>
+                  <h3 className="font-bold text-slate-900">{isAr ? 'واتساب' : 'WhatsApp'}</h3>
                   <a
-                    href="https://wa.me/971551744230"
+                    href={buildWaHref()}
                     target="_blank"
                     rel="noopener noreferrer"
+                    onClick={() => trackEvent('whatsapp_click', { location: 'contact_card' })}
                     className="text-emerald-700 hover:underline font-bold text-base block mt-0.5 tabular-nums"
                   >
-                    +971 55 174 4230
+                    {settings.whatsapp}
                   </a>
                 </div>
               </div>
@@ -116,70 +129,78 @@ export const Contact: React.FC = () => {
 
             <div className="pt-4 border-t border-slate-200">
               <a
-                href="https://wa.me/971551744230?text=Hello%20FORKLIFT%20-%20Nimra%20Yousif,%20I%20would%20like%20to%20inquire%20about%20forklift%20rental,%20repair,%20or%20used%20buy/sell."
+                href={buildWaHref('Hello Nimra Yousif Forklift, I would like to inquire about forklift rental, repair, or used buy/sell.')}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-semibold py-3.5 rounded-xl text-sm shadow-xs flex items-center justify-center gap-2 transition-colors"
+                onClick={() => trackEvent('whatsapp_click', { location: 'contact_cta' })}
+                className="w-full bg-emerald-700 hover:bg-emerald-800 text-white font-semibold py-3.5 rounded-xl text-sm shadow-xs flex items-center justify-center gap-2 transition-colors"
               >
                 <MessageCircle className="w-4 h-4 fill-current" />
-                <span>{lang === 'ar' ? 'دردشة فورية عبر الواتساب' : 'Instant WhatsApp Chat'}</span>
+                <span>{isAr ? settings.whatsapp_label_ar : settings.whatsapp_label_en}</span>
               </a>
             </div>
           </div>
 
           {/* Contact Form */}
           <div className="lg:col-span-7 bg-white p-7 sm:p-10 rounded-2xl border border-slate-200 shadow-xs space-y-6">
-            <h3 className="text-xl font-bold text-slate-900 border-b border-slate-200 pb-4">
-              {lang === 'ar' ? 'أرسل استفسارك' : 'Send an Inquiry'}
-            </h3>
+            <h2 className="text-xl font-bold text-slate-900 border-b border-slate-200 pb-4">
+              {isAr ? 'أرسل استفسارك' : 'Send an Inquiry'}
+            </h2>
 
             {success ? (
               <div className="bg-emerald-50 border border-emerald-200 text-emerald-900 p-8 rounded-xl text-center space-y-3">
                 <CheckCircle2 className="w-11 h-11 text-emerald-600 mx-auto" />
-                <h4 className="font-bold text-slate-900 text-lg">
-                  {lang === 'ar' ? 'تم إرسال الاستفسار بنجاح!' : 'Inquiry Sent Successfully!'}
-                </h4>
+                <h3 className="font-bold text-slate-900 text-lg">
+                  {isAr ? 'تم إرسال الاستفسار بنجاح!' : 'Inquiry Sent Successfully!'}
+                </h3>
                 <p className="text-xs text-slate-600 max-w-sm mx-auto">
-                  {lang === 'ar'
+                  {isAr
                     ? 'شكراً لتواصلك معنا. سيقوم فريق العمليات بالرد عليك في أقرب وقت.'
                     : 'Thank you for reaching out. Our operations team will contact you promptly.'}
                 </p>
                 <button
+                  type="button"
                   onClick={() => setSuccess(false)}
                   className="mt-3 bg-white hover:bg-slate-100 text-slate-800 px-5 py-2.5 rounded-xl text-xs font-semibold border border-slate-200"
                 >
-                  {lang === 'ar' ? 'إرسال استفسار آخر' : 'Send Another Inquiry'}
+                  {isAr ? 'إرسال استفسار آخر' : 'Send Another Inquiry'}
                 </button>
               </div>
             ) : (
               <form onSubmit={handleSubmit} className="space-y-5">
                 {error && (
-                  <div className="bg-red-50 p-3.5 rounded-xl border border-red-200 text-red-800 text-xs flex items-center gap-2">
+                  <div className="bg-red-50 p-3.5 rounded-xl border border-red-200 text-red-800 text-xs flex items-center gap-2" role="alert">
                     <AlertCircle className="w-4 h-4 shrink-0 text-red-600" /> {error}
                   </div>
                 )}
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
                   <div>
-                    <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-                      {lang === 'ar' ? 'الاسم الكامل *' : 'Your Full Name *'}
+                    <label htmlFor="contact-name" className="block text-xs font-semibold text-slate-700 mb-1.5">
+                      {isAr ? 'الاسم الكامل *' : 'Your Full Name *'}
                     </label>
                     <input
+                      id="contact-name"
                       type="text"
+                      name="name"
+                      autoComplete="name"
                       required
                       value={form.name}
                       onChange={(e) => setForm({ ...form, name: e.target.value })}
-                      placeholder={lang === 'ar' ? 'أحمد المزروعي' : 'Ahmed Al Mazrooei'}
+                      placeholder={isAr ? 'أحمد المزروعي' : 'Ahmed Al Mazrooei'}
                       className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-slate-900 text-sm focus:outline-none focus:border-[#A9212A] focus:bg-white transition-colors"
                     />
                   </div>
 
                   <div>
-                    <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-                      {lang === 'ar' ? 'رقم الهاتف *' : 'Phone Number *'}
+                    <label htmlFor="contact-phone" className="block text-xs font-semibold text-slate-700 mb-1.5">
+                      {isAr ? 'رقم الهاتف *' : 'Phone Number *'}
                     </label>
                     <input
+                      id="contact-phone"
                       type="tel"
+                      name="phone"
+                      autoComplete="tel"
                       required
                       value={form.phone}
                       onChange={(e) => setForm({ ...form, phone: e.target.value })}
@@ -190,11 +211,14 @@ export const Contact: React.FC = () => {
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-                    {lang === 'ar' ? 'عنوان البريد الإلكتروني' : 'Email Address'}
+                  <label htmlFor="contact-email" className="block text-xs font-semibold text-slate-700 mb-1.5">
+                    {isAr ? 'عنوان البريد الإلكتروني' : 'Email Address'}
                   </label>
                   <input
+                    id="contact-email"
                     type="email"
+                    name="email"
+                    autoComplete="email"
                     value={form.email}
                     onChange={(e) => setForm({ ...form, email: e.target.value })}
                     placeholder="name@company.ae"
@@ -203,15 +227,21 @@ export const Contact: React.FC = () => {
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-                    {lang === 'ar' ? 'الرسالة / المتطلبات *' : 'Message / Requirements *'}
+                  <label htmlFor="contact-message" className="block text-xs font-semibold text-slate-700 mb-1.5">
+                    {isAr ? 'الرسالة / المتطلبات *' : 'Message / Requirements *'}
                   </label>
                   <textarea
+                    id="contact-message"
+                    name="message"
                     required
                     rows={4}
                     value={form.message}
                     onChange={(e) => setForm({ ...form, message: e.target.value })}
-                    placeholder={lang === 'ar' ? 'حدد نوع الرافعة، والمدة، وإمارة الدولة...' : 'Specify forklift capacity or mobile crane tonnage and UAE emirate...'}
+                    placeholder={
+                      isAr
+                        ? 'حدد نوع الرافعة أو ونش بيك أب والوزن (1–10 طن) والمدة والموقع...'
+                        : 'Specify forklift tonnage (1–10 ton), pickup crane (2–10 ton), repair, or recovery location...'
+                    }
                     className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-slate-900 text-sm focus:outline-none focus:border-[#A9212A] focus:bg-white transition-colors"
                   ></textarea>
                 </div>
@@ -221,10 +251,12 @@ export const Contact: React.FC = () => {
                   disabled={loading}
                   className="w-full bg-[#A9212A] hover:bg-[#8E1B22] text-white font-semibold py-3.5 rounded-xl text-sm shadow-xs transition-all disabled:opacity-50 flex items-center justify-center gap-2"
                 >
-                  {loading ? (lang === 'ar' ? 'جاري الإرسال...' : 'Sending Inquiry...') : (
+                  {loading ? (
+                    isAr ? 'جاري الإرسال...' : 'Sending Inquiry...'
+                  ) : (
                     <>
                       <Send className="w-4 h-4" />
-                      <span>{lang === 'ar' ? 'إرسال الرسالة' : 'Send Message'}</span>
+                      <span>{isAr ? 'إرسال الرسالة' : 'Send Message'}</span>
                     </>
                   )}
                 </button>
@@ -232,6 +264,32 @@ export const Contact: React.FC = () => {
             )}
           </div>
         </div>
+
+        {/* Embedded Google Map of Al Qusais Industrial Area 4 */}
+        <section className="bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-xs">
+          <div className="p-5 sm:p-6 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div>
+              <h2 className="text-lg font-bold text-slate-900">
+                {isAr ? 'موقعنا على الخريطة: القصيص الصناعية 4، دبي' : 'Yard & Workshop Map — Al Qusais Industrial Area 4, Dubai'}
+              </h2>
+              <p className="text-xs text-slate-500">Coordinates: 25.276987, 55.396557</p>
+            </div>
+            <a
+              href="https://maps.google.com/?q=25.276987,55.396557"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-xs font-semibold text-[#A9212A] hover:underline"
+            >
+              {isAr ? 'فتح في خرائط جوجل' : 'Open in Google Maps'}
+            </a>
+          </div>
+          <LazyGoogleMap
+            title="Nimra Yousif Forklift Location — Al Qusais Industrial Area 4, Dubai"
+            embedSrc="https://maps.google.com/maps?q=25.276987,55.396557&z=15&output=embed"
+            heightClass="h-72 sm:h-80"
+            isAr={isAr}
+          />
+        </section>
       </div>
     </div>
   );

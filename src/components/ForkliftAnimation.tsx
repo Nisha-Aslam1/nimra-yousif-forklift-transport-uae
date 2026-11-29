@@ -8,7 +8,10 @@ interface Particle {
   size: number;
   life: number;
   maxLife: number;
-  color: string;
+  r: number;
+  g: number;
+  b: number;
+  alpha: number;
 }
 
 export const ForkliftAnimation: React.FC = () => {
@@ -20,14 +23,28 @@ export const ForkliftAnimation: React.FC = () => {
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
-    let animationFrameId: number;
+    const prefersReducedMotion =
+      typeof window !== 'undefined' &&
+      window.matchMedia &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    let animationFrameId = 0;
+    let isInViewport = true;
+    let isTabVisible = typeof document === 'undefined' || document.visibilityState !== 'hidden';
     const startTime = performance.now();
+    let lastFrameTime = startTime;
+    let lastDrawTime = 0;
     const particles: Particle[] = [];
+
+    const getEffectiveDpr = (widthCss: number) => {
+      const raw = window.devicePixelRatio || 1;
+      return Math.min(raw, widthCss < 640 ? 1.25 : 1.5);
+    };
 
     const handleResize = () => {
       const rect = canvas.getBoundingClientRect();
       if (!rect.width || !rect.height) return;
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const dpr = getEffectiveDpr(rect.width);
       canvas.width = Math.round(rect.width * dpr);
       canvas.height = Math.round(rect.height * dpr);
     };
@@ -36,32 +53,173 @@ export const ForkliftAnimation: React.FC = () => {
     window.addEventListener('resize', handleResize);
 
     const easeInOut = (t: number) => {
-      const clamped = Math.max(0, Math.min(1, t));
-      return clamped < 0.5
-        ? 4 * clamped * clamped * clamped
-        : 1 - Math.pow(-2 * clamped + 2, 3) / 2;
+      const c = Math.max(0, Math.min(1, t));
+      return c < 0.5 ? 4 * c * c * c : 1 - Math.pow(-2 * c + 2, 3) / 2;
     };
 
     const easeOutCubic = (t: number) => {
-      const clamped = Math.max(0, Math.min(1, t));
-      return 1 - Math.pow(1 - clamped, 3);
+      const c = Math.max(0, Math.min(1, t));
+      return 1 - Math.pow(1 - c, 3);
     };
 
-    const render = (now: number) => {
-      const elapsed = (now - startTime) / 1000;
-      const cycleDuration = 16.0;
-      const t = elapsed % cycleDuration;
+    const spawnParticle = (
+      x: number,
+      y: number,
+      vx: number,
+      vy: number,
+      size: number,
+      maxLife: number,
+      r: number,
+      g: number,
+      b: number,
+      alpha: number
+    ) => {
+      if (particles.length >= 65) return;
+      particles.push({ x, y, vx, vy, size, life: 0, maxLife, r, g, b, alpha });
+    };
+
+    const drawLuggedWheel = (
+      wx: number,
+      wy: number,
+      radius: number,
+      rot: number,
+      lugsCount: number,
+      treads = 14
+    ) => {
+      ctx.save();
+      ctx.translate(wx, wy);
+
+      // Rotating outer rubber treads
+      ctx.save();
+      ctx.rotate(rot);
+      ctx.fillStyle = '#0f172a';
+      for (let i = 0; i < treads; i++) {
+        const a = (i * Math.PI * 2) / treads;
+        ctx.save();
+        ctx.rotate(a);
+        ctx.fillRect(radius - 2.2, -1.6, 3.1, 3.2);
+        ctx.restore();
+      }
+      ctx.restore();
+
+      // Main tire sidewall with rubber shading
+      const tireGrad = ctx.createRadialGradient(-radius * 0.25, -radius * 0.25, radius * 0.2, 0, 0, radius);
+      tireGrad.addColorStop(0, '#334155');
+      tireGrad.addColorStop(0.65, '#1e293b');
+      tireGrad.addColorStop(1, '#090d16');
+      ctx.fillStyle = tireGrad;
+      ctx.beginPath();
+      ctx.arc(0, 0, radius, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Sidewall groove ring
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.16)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.arc(0, 0, radius * 0.78, 0, Math.PI * 2);
+      ctx.stroke();
+
+      // Rotating metallic rim + planetary hub
+      ctx.rotate(rot);
+      const rimR = radius * 0.57;
+      const rimGrad = ctx.createLinearGradient(-rimR, -rimR, rimR, rimR);
+      rimGrad.addColorStop(0, '#f8fafc');
+      rimGrad.addColorStop(0.55, '#cbd5e1');
+      rimGrad.addColorStop(1, '#64748b');
+      ctx.fillStyle = rimGrad;
+      ctx.beginPath();
+      ctx.arc(0, 0, rimR, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.strokeStyle = '#334155';
+      ctx.lineWidth = 1.1;
+      ctx.stroke();
+
+      // Ventilation slots
+      ctx.fillStyle = '#334155';
+      for (let s = 0; s < 4; s++) {
+        const sa = (s * Math.PI) / 2;
+        ctx.beginPath();
+        ctx.arc(Math.cos(sa) * rimR * 0.66, Math.sin(sa) * rimR * 0.66, radius * 0.08, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Planetary hub cap
+      ctx.fillStyle = '#1e293b';
+      ctx.beginPath();
+      ctx.arc(0, 0, radius * 0.23, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#94a3b8';
+      ctx.beginPath();
+      ctx.arc(0, 0, radius * 0.1, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Lug bolts
+      ctx.fillStyle = '#0f172a';
+      for (let i = 0; i < lugsCount; i++) {
+        const a = (i * Math.PI * 2) / lugsCount;
+        ctx.beginPath();
+        ctx.arc(Math.cos(a) * rimR * 0.65, Math.sin(a) * rimR * 0.65, Math.max(1.1, radius * 0.065), 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      ctx.restore();
+    };
+
+    const drawStrobe = (x: number, y: number, phase: number, r = 5) => {
+      const pulse = Math.pow((Math.sin(phase) + 1) / 2, 1.6);
+      // Warm amber halo
+      const halo = ctx.createRadialGradient(x, y, 1, x, y, r * 3.2 + pulse * 5);
+      halo.addColorStop(0, `rgba(251, 191, 36, ${0.55 + pulse * 0.4})`);
+      halo.addColorStop(0.5, `rgba(245, 158, 11, ${0.18 + pulse * 0.2})`);
+      halo.addColorStop(1, 'rgba(245, 158, 11, 0)');
+      ctx.fillStyle = halo;
+      ctx.beginPath();
+      ctx.arc(x, y, r * 3.2 + pulse * 5, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Housing
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(x - r * 0.6, y + 1, r * 1.2, 3);
+      ctx.fillStyle = pulse > 0.55 ? '#fef08a' : '#f59e0b';
+      ctx.beginPath();
+      ctx.arc(x, y, r * 0.55, Math.PI, 0);
+      ctx.lineTo(x + r * 0.55, y + 1.5);
+      ctx.lineTo(x - r * 0.55, y + 1.5);
+      ctx.closePath();
+      ctx.fill();
+    };
+
+    const renderFrame = (now: number) => {
+      if (!isInViewport || !isTabVisible) {
+        animationFrameId = 0;
+        return;
+      }
 
       const rect = canvas.getBoundingClientRect();
       const w = rect.width;
       const h = rect.height;
 
       if (w === 0 || h === 0) {
-        animationFrameId = requestAnimationFrame(render);
+        if (!prefersReducedMotion) animationFrameId = requestAnimationFrame(renderFrame);
         return;
       }
 
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      // On narrow mobile screens, pace to ~33fps to preserve main-thread budget for touch/LCP
+      if (!prefersReducedMotion && w < 640 && lastDrawTime > 0 && now - lastDrawTime < 28) {
+        animationFrameId = requestAnimationFrame(renderFrame);
+        return;
+      }
+      lastDrawTime = now;
+
+      const dt = Math.min(0.05, Math.max(0.001, (now - lastFrameTime) / 1000));
+      lastFrameTime = now;
+
+      const elapsed = prefersReducedMotion ? 9.1 : (now - startTime) / 1000;
+      const cycleDuration = 16.0;
+      const t = elapsed % cycleDuration;
+
+      const dpr = getEffectiveDpr(w);
       ctx.setTransform(1, 0, 0, 1, 0, 0);
       ctx.clearRect(0, 0, canvas.width, canvas.height);
       ctx.scale(dpr, dpr);
@@ -76,264 +234,317 @@ export const ForkliftAnimation: React.FC = () => {
       ctx.scale(scale, scale);
 
       const groundY = 402;
-      const bay1X = 185; // Timber Dunnage Staging Bay (Left-Center)
-      const bay2X = 365; // Elevated Steel Mezzanine Deck (Center)
-      const bay2DeckY = 334;
-      const pivotX = 558; // Crane Turret Boom Pivot
-      const pivotY = 272;
+      const bay1X = 186;
+      const bay2X = 368;
+      const bay2DeckY = 332;
+      const pivotX = 562;
+      const pivotY = 268;
 
-      // ================= SYNCHRONIZED REAL-LIFE KINEMATICS =================
-      let forkliftX = 45;
-      let forkHeight = 22; // height above ground
-      let mastTilt = 0; // radians
+      // ================= SYNCHRONIZED KINEMATICS =================
+      let forkliftX = 36;
+      let forkHeight = 24;
+      let mastTilt = 0;
       let forkliftWheelRot = 0;
+      let forkliftSquat = 0;
+      let operatorArmAngle = 0;
+      let headlightBoost = 0.45;
+      let reverseLightOn = false;
 
       let crateX = bay1X;
-      let crateY = groundY - 6; // resting on dunnage blocks (y = 396)
+      let crateY = groundY - 7;
+      let crateAngle = 0;
       let crateOpacity = 1;
       let slingsAttached = false;
-      let slingTension = 0; // 0 = slack, 1 = taut
+      let slingTension = 0;
 
       let boomTipX = bay1X;
       let boomTipY = 122;
       let hookX = bay1X;
-      let hookY = 215;
+      let hookY = 204;
       let pendularSway = 0;
       let deckCompression = 0;
       let pulleyRot = 0;
+      let lmiLoadFactor = 0.08;
 
       if (t < 2.2) {
-        // Phase 1: FORKLIFT delivers 5T cargo crate from staging dock to Bay 1 Dunnage
+        // Phase 1: Forklift transports 7,500 KG equipment unit into Bay 1
         const p = easeInOut(t / 2.2);
-        forkliftX = 38 + p * 66; // 38 -> 104
-        forkliftWheelRot = p * 3.8;
-        forkHeight = 24 - p * 18; // lowers smoothly to dunnage height
-        mastTilt = -0.04 * (1 - p);
-        crateX = forkliftX + 81;
+        forkliftX = 36 + p * 68;
+        forkliftWheelRot = p * 4.4;
+        forkHeight = 25 - p * 18;
+        mastTilt = -0.045 * (1 - p);
+        forkliftSquat = 1.6 * (1 - p * 0.4);
+        operatorArmAngle = Math.sin(p * Math.PI) * 0.25;
+        headlightBoost = 0.9;
+        crateX = forkliftX + 82;
         crateY = groundY - forkHeight;
         boomTipX = bay1X;
         boomTipY = 122;
         hookX = bay1X;
-        hookY = 205;
+        hookY = 202;
 
-        // Spawn forklift diesel exhaust puffs
-        if (Math.random() < 0.35) {
-          particles.push({
-            x: forkliftX + 22,
-            y: groundY - 48,
-            vx: -0.4 - Math.random() * 0.4,
-            vy: -0.6 - Math.random() * 0.4,
-            size: 3 + Math.random() * 4,
-            life: 0,
-            maxLife: 35 + Math.random() * 20,
-            color: 'rgba(100, 116, 139, 0.35)'
-          });
+        if (!prefersReducedMotion && Math.random() < dt * 20) {
+          spawnParticle(
+            forkliftX + 12,
+            groundY - 56,
+            -26 - Math.random() * 18,
+            -34 - Math.random() * 18,
+            3 + Math.random() * 3.5,
+            0.75 + Math.random() * 0.35,
+            95,
+            105,
+            120,
+            0.32
+          );
         }
       } else if (t < 3.6) {
-        // Phase 2: Forklift tilts forward slightly & reverses clear; Crane lowers hook to Bay 1
+        // Phase 2: Forklift tilts mast slightly & reverses clear; 10T Crane lowers hook
         const p = easeInOut((t - 2.2) / 1.4);
-        forkliftX = 104 - p * 66; // 104 -> 38
-        forkliftWheelRot = (1 - p) * 3.8;
-        forkHeight = 6 + p * 18;
-        mastTilt = 0.03 * Math.sin(p * Math.PI);
+        forkliftX = 104 - p * 68;
+        forkliftWheelRot = (1 - p) * 4.4;
+        forkHeight = 7 + p * 17;
+        mastTilt = 0.035 * Math.sin(p * Math.PI);
+        reverseLightOn = true;
+        operatorArmAngle = -0.2 * Math.sin(p * Math.PI);
         crateX = bay1X;
-        crateY = groundY - 6;
+        crateY = groundY - 7;
         boomTipX = bay1X;
         boomTipY = 122;
         hookX = bay1X;
-        hookY = 205 + p * 124; // lowers to y = 329 right above crate
-        pulleyRot = p * 5.0;
-        if (p > 0.72) {
+        hookY = 202 + p * 124;
+        pulleyRot = p * 5.2;
+        if (p > 0.7) {
           slingsAttached = true;
-          slingTension = (p - 0.72) / 0.28;
+          slingTension = (p - 0.7) / 0.3;
         }
-
-        // Spawn reverse exhaust puffs
-        if (Math.random() < 0.25) {
-          particles.push({
-            x: forkliftX + 22,
-            y: groundY - 48,
-            vx: 0.3 + Math.random() * 0.3,
-            vy: -0.5 - Math.random() * 0.3,
-            size: 3 + Math.random() * 3,
-            life: 0,
-            maxLife: 30,
-            color: 'rgba(100, 116, 139, 0.3)'
-          });
+        if (!prefersReducedMotion && Math.random() < dt * 14) {
+          spawnParticle(
+            forkliftX + 12,
+            groundY - 56,
+            18 + Math.random() * 14,
+            -28 - Math.random() * 16,
+            2.8 + Math.random() * 2.5,
+            0.6,
+            100,
+            110,
+            125,
+            0.25
+          );
         }
       } else if (t < 4.4) {
-        // Phase 3: Slings engage & build hydraulic tension before liftoff
+        // Phase 3: Slings engage & tension builds before liftoff
         const p = (t - 3.6) / 0.8;
-        forkliftX = 38;
+        forkliftX = 36;
         crateX = bay1X;
-        crateY = groundY - 6;
+        crateY = groundY - 7;
         boomTipX = bay1X;
         boomTipY = 122;
         hookX = bay1X;
-        hookY = 329 - easeOutCubic(p) * 5;
+        hookY = 326 - easeOutCubic(p) * 5;
         slingsAttached = true;
         slingTension = 1;
-        pulleyRot = 5.0 + p * 0.4;
+        pulleyRot = 5.2 + p * 0.5;
+        lmiLoadFactor = 0.25 + p * 0.5;
       } else if (t < 7.4) {
-        // Phase 4: Vertical Hoist from Bay 1 up to travel altitude
+        // Phase 4: Smooth Vertical Crane Hoist from Bay 1
         const p = easeInOut((t - 4.4) / 3.0);
-        forkliftX = 38;
+        forkliftX = 36;
         slingsAttached = true;
         slingTension = 1;
+        lmiLoadFactor = 0.75;
         boomTipX = bay1X;
-        boomTipY = 122 - p * 14; // subtle hydraulic luff lift
-        const microOsc = Math.sin((t - 4.4) * 7.5) * (1 - p) * 1.4;
-        crateX = bay1X + Math.sin((t - 4.4) * 5.2) * (1 - p) * 1.5;
-        crateY = 396 - p * 166; // lifts to y = 230
+        boomTipY = 122 - p * 15;
+        const osc = Math.sin((t - 4.4) * 6.8) * (1 - p) * 1.4;
+        crateX = bay1X + Math.sin((t - 4.4) * 5.0) * (1 - p) * 1.3;
+        crateY = 395 - p * 167;
+        crateAngle = Math.sin((t - 4.4) * 5.2) * (1 - p) * 0.015;
         hookX = crateX;
-        hookY = crateY - 70 + microOsc;
-        pulleyRot = 5.4 + p * 8.5;
+        hookY = crateY - 71 + osc;
+        pulleyRot = 5.7 + p * 8.6;
 
-        // Crane engine exhaust
-        if (Math.random() < 0.2) {
-          particles.push({
-            x: 640,
-            y: 280,
-            vx: -0.2 - Math.random() * 0.3,
-            vy: -0.7 - Math.random() * 0.3,
-            size: 4 + Math.random() * 4,
-            life: 0,
-            maxLife: 40,
-            color: 'rgba(71, 85, 105, 0.3)'
-          });
+        if (!prefersReducedMotion && Math.random() < dt * 12) {
+          spawnParticle(
+            642,
+            274,
+            -12 - Math.random() * 14,
+            -38 - Math.random() * 16,
+            3.5 + Math.random() * 3,
+            0.85,
+            90,
+            102,
+            118,
+            0.26
+          );
         }
       } else if (t < 11.2) {
-        // Phase 5: Controlled Boom Extension & Transfer Arc across to Bay 2 Steel Deck
+        // Phase 5: Controlled Boom Extension & Transfer Arc to Bay 2 Mezzanine
         const p = easeInOut((t - 7.4) / 3.8);
-        forkliftX = 38;
+        forkliftX = 36;
         slingsAttached = true;
         slingTension = 1;
-        boomTipX = bay1X + p * (bay2X - bay1X); // 185 -> 365
-        boomTipY = 108 + Math.sin(p * Math.PI) * 9;
-        pendularSway = Math.sin((t - 7.4) * 3.4) * Math.sin(p * Math.PI) * 6.5;
+        lmiLoadFactor = 0.78 - p * 0.14;
+        boomTipX = bay1X + p * (bay2X - bay1X);
+        boomTipY = 107 + Math.sin(p * Math.PI) * 8;
+        pendularSway = Math.sin((t - 7.4) * 3.2) * Math.sin(p * Math.PI) * 5.8;
         crateX = boomTipX + pendularSway;
-        crateY = 230 - Math.sin(p * Math.PI) * 16;
-        hookX = boomTipX + pendularSway * 0.85;
-        hookY = crateY - 70;
-        pulleyRot = 13.9;
+        crateY = 228 - Math.sin(p * Math.PI) * 15;
+        crateAngle = pendularSway * 0.0045;
+        hookX = boomTipX + pendularSway * 0.75;
+        hookY = crateY - 71;
+        pulleyRot = 14.3;
       } else if (t < 13.8) {
-        // Phase 6: Precision Lowering onto Bay 2 Elevated Steel Mezzanine Deck
+        // Phase 6: Precision Lowering onto Bay 2 Elastomer Landing Pads
         const p = easeInOut((t - 11.2) / 2.6);
-        forkliftX = 38;
+        forkliftX = 36;
         boomTipX = bay2X;
-        boomTipY = 108;
-        pendularSway = Math.sin((t - 11.2) * 4.5) * (1 - p) * 2.0;
+        boomTipY = 107;
+        pendularSway = Math.sin((t - 11.2) * 4.2) * (1 - p) * 1.8;
         crateX = bay2X;
-        crateY = 230 + p * (bay2DeckY - 230); // lands cleanly on steel deck y = 334
-        hookX = bay2X + pendularSway * 0.5;
-        hookY = crateY - 70;
+        crateY = 228 + p * (bay2DeckY - 228);
+        crateAngle = pendularSway * 0.003;
+        hookX = bay2X + pendularSway * 0.4;
+        hookY = crateY - 71;
         slingsAttached = true;
-        slingTension = p > 0.85 ? 1 - (p - 0.85) / 0.15 : 1;
-        pulleyRot = 13.9 - p * 6.5;
-        if (p > 0.85) {
-          deckCompression = ((p - 0.85) / 0.15) * 2.5;
+        slingTension = p > 0.84 ? 1 - (p - 0.84) / 0.16 : 1;
+        lmiLoadFactor = p > 0.84 ? 0.64 * (1 - (p - 0.84) / 0.16) : 0.64;
+        pulleyRot = 14.3 - p * 6.8;
+
+        if (p > 0.84) {
+          deckCompression = ((p - 0.84) / 0.16) * 2.8;
           crateY += deckCompression;
 
-          // Spawn landing dust puff
-          if (particles.length < 50 && Math.random() < 0.4) {
-            particles.push({
-              x: bay2X + (Math.random() - 0.5) * 50,
-              y: bay2DeckY,
-              vx: (Math.random() - 0.5) * 1.5,
-              vy: -0.4 - Math.random() * 0.6,
-              size: 4 + Math.random() * 6,
-              life: 0,
-              maxLife: 25,
-              color: 'rgba(203, 213, 225, 0.45)'
-            });
+          if (!prefersReducedMotion && Math.random() < dt * 26) {
+            spawnParticle(
+              bay2X + (Math.random() - 0.5) * 65,
+              bay2DeckY + 1,
+              (Math.random() - 0.5) * 52,
+              -14 - Math.random() * 20,
+              3 + Math.random() * 4.5,
+              0.55,
+              180,
+              190,
+              205,
+              0.38
+            );
           }
         }
       } else {
-        // Phase 7: Hook unlatches & slews cleanly back to Bay 1 while crate fades gently for next cycle
+        // Phase 7: Hook unlatches & slews cleanly back to Bay 1
         const p = easeInOut((t - 13.8) / 2.2);
-        forkliftX = 38;
+        forkliftX = 36;
         crateX = bay2X;
-        crateY = bay2DeckY + 2.5 * (1 - Math.min(1, p * 2));
-        deckCompression = 2.5 * (1 - Math.min(1, p * 2));
-        boomTipX = bay2X - p * (bay2X - bay1X); // returns 365 -> 185
-        boomTipY = 108 + p * 14; // returns 108 -> 122
+        crateY = bay2DeckY + 2.8 * (1 - Math.min(1, p * 2.2));
+        deckCompression = 2.8 * (1 - Math.min(1, p * 2.2));
+        boomTipX = bay2X - p * (bay2X - bay1X);
+        boomTipY = 107 + p * 15;
         hookX = boomTipX;
-        hookY = 264 - Math.sin(p * Math.PI) * 75 - p * 59; // lifts & settles at 205
-        pulleyRot = 7.4 - p * 7.4;
+        hookY = 261 - Math.sin(p * Math.PI) * 72 - p * 59;
+        pulleyRot = 7.5 - p * 7.5;
 
-        if (t > 15.3) {
-          crateOpacity = (16.0 - t) / 0.7;
+        if (t > 15.25) {
+          crateOpacity = (16.0 - t) / 0.75;
         }
       }
 
-      // Update & Render Particle System
-      for (let i = particles.length - 1; i >= 0; i--) {
-        const pt = particles[i];
-        pt.x += pt.vx;
-        pt.y += pt.vy;
-        pt.size += 0.12;
-        pt.life++;
-        if (pt.life >= pt.maxLife) {
-          particles.splice(i, 1);
-          continue;
-        }
-        const alpha = Math.max(0, 1 - pt.life / pt.maxLife);
-        ctx.fillStyle = pt.color.replace(/[\d.]+\)$/, `${alpha * 0.4})`);
-        ctx.beginPath();
-        ctx.arc(pt.x, pt.y, pt.size, 0, Math.PI * 2);
-        ctx.fill();
-      }
+      // ================= 1. SEAMLESS PERSPECTIVE INDUSTRIAL YARD FLOOR =================
+      const apronGrad = ctx.createLinearGradient(0, groundY - 6, 0, groundY + 34);
+      apronGrad.addColorStop(0, 'rgba(226, 232, 240, 0.45)');
+      apronGrad.addColorStop(0.45, 'rgba(241, 245, 249, 0.25)');
+      apronGrad.addColorStop(1, 'rgba(255, 255, 255, 0)');
+      ctx.save();
+      ctx.beginPath();
+      ctx.moveTo(45, groundY);
+      ctx.lineTo(815, groundY);
+      ctx.lineTo(845, groundY + 32);
+      ctx.lineTo(15, groundY + 32);
+      ctx.closePath();
+      ctx.fillStyle = apronGrad;
+      ctx.fill();
+      ctx.restore();
 
-      // ================= 1. SEAMLESS FADING GROUND BASELINE =================
-      const groundGrad = ctx.createLinearGradient(25, groundY, 835, groundY);
-      groundGrad.addColorStop(0, 'rgba(148, 163, 184, 0)');
-      groundGrad.addColorStop(0.1, 'rgba(148, 163, 184, 0.55)');
-      groundGrad.addColorStop(0.9, 'rgba(148, 163, 184, 0.55)');
-      groundGrad.addColorStop(1, 'rgba(148, 163, 184, 0)');
-      ctx.strokeStyle = groundGrad;
+      // Seamless horizon slab seam line
+      const groundLine = ctx.createLinearGradient(20, groundY, 840, groundY);
+      groundLine.addColorStop(0, 'rgba(148, 163, 184, 0)');
+      groundLine.addColorStop(0.08, 'rgba(100, 116, 139, 0.45)');
+      groundLine.addColorStop(0.92, 'rgba(100, 116, 139, 0.45)');
+      groundLine.addColorStop(1, 'rgba(148, 163, 184, 0)');
+      ctx.strokeStyle = groundLine;
       ctx.lineWidth = 1.5;
       ctx.beginPath();
-      ctx.moveTo(25, groundY);
-      ctx.lineTo(835, groundY);
+      ctx.moveTo(20, groundY);
+      ctx.lineTo(840, groundY);
       ctx.stroke();
 
+      // Subtle painted safety bay floor markings
+      ctx.fillStyle = 'rgba(245, 158, 11, 0.28)';
+      ctx.fillRect(bay1X - 58, groundY + 4, 116, 2.5);
+      ctx.fillRect(bay2X - 72, groundY + 4, 144, 2.5);
+      ctx.fillStyle = 'rgba(100, 116, 139, 0.55)';
+      ctx.font = '700 6.5px monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText('BAY 01 · STAGE', bay1X, groundY + 15);
+      ctx.fillText('BAY 02 · DECK', bay2X, groundY + 15);
+
       // Ambient contact shadows
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.1)';
+      ctx.beginPath();
+      ctx.ellipse(610, groundY + 1, 186, 7.5, 0, 0, Math.PI * 2);
+      ctx.fill();
+
       ctx.fillStyle = 'rgba(15, 23, 42, 0.09)';
       ctx.beginPath();
-      ctx.ellipse(610, groundY, 180, 7, 0, 0, Math.PI * 2);
+      ctx.ellipse(forkliftX + 36, groundY + 1, 56, 6, 0, 0, Math.PI * 2);
       ctx.fill();
 
-      ctx.fillStyle = 'rgba(15, 23, 42, 0.08)';
-      ctx.beginPath();
-      ctx.ellipse(forkliftX + 35, groundY, 55, 6, 0, 0, Math.PI * 2);
-      ctx.fill();
+      // ================= 2. BAY 1: HARDWOOD DUNNAGE SLEEPERS =================
+      [bay1X - 44, bay1X + 22].forEach((dx) => {
+        const woodGrad = ctx.createLinearGradient(dx, groundY - 7, dx, groundY);
+        woodGrad.addColorStop(0, '#92400e');
+        woodGrad.addColorStop(1, '#451a03');
+        ctx.fillStyle = woodGrad;
+        ctx.fillRect(dx, groundY - 7, 22, 7);
+        ctx.strokeStyle = '#451a03';
+        ctx.lineWidth = 0.9;
+        ctx.strokeRect(dx, groundY - 7, 22, 7);
+      });
 
-      // ================= 2. BAY 1: HEAVY HARDWOOD DUNNAGE BLOCKS =================
-      ctx.fillStyle = '#78350f';
-      ctx.fillRect(bay1X - 42, groundY - 6, 22, 6);
-      ctx.fillRect(bay1X + 20, groundY - 6, 22, 6);
-      ctx.fillStyle = '#451a03';
-      ctx.fillRect(bay1X - 42, groundY - 2, 22, 2);
-      ctx.fillRect(bay1X + 20, groundY - 2, 22, 2);
-
-      // ================= 3. BAY 2: ELEVATED STEEL MEZZANINE PLATFORM =================
+      // ================= 3. BAY 2: RIVETED STEEL MEZZANINE PLATFORM =================
       const deckY = bay2DeckY + deckCompression;
-      ctx.fillStyle = 'rgba(15, 23, 42, 0.08)';
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.09)';
       ctx.beginPath();
-      ctx.ellipse(bay2X, groundY, 85, 6, 0, 0, Math.PI * 2);
+      ctx.ellipse(bay2X, groundY + 1, 88, 6, 0, 0, Math.PI * 2);
       ctx.fill();
 
-      // Heavy I-Beam Support Columns & Cross Bracing
+      // Back safety guardrail
+      ctx.strokeStyle = '#eab308';
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.moveTo(bay2X - 73, deckY);
+      ctx.lineTo(bay2X - 73, deckY - 22);
+      ctx.lineTo(bay2X + 73, deckY - 22);
+      ctx.lineTo(bay2X + 73, deckY);
+      ctx.moveTo(bay2X - 73, deckY - 11);
+      ctx.lineTo(bay2X + 73, deckY - 11);
+      ctx.moveTo(bay2X, deckY);
+      ctx.lineTo(bay2X, deckY - 22);
+      ctx.stroke();
+
+      // Heavy structural I-Beam Columns & Gusset Plates
       ctx.fillStyle = '#334155';
-      ctx.fillRect(bay2X - 66, deckY + 12, 10, groundY - (deckY + 12));
-      ctx.fillRect(bay2X + 56, deckY + 12, 10, groundY - (deckY + 12));
-      // Base plates
+      ctx.fillRect(bay2X - 66, deckY + 12, 11, groundY - (deckY + 12));
+      ctx.fillRect(bay2X + 55, deckY + 12, 11, groundY - (deckY + 12));
+      // I-beam flanges
+      ctx.fillStyle = '#1e293b';
+      ctx.fillRect(bay2X - 62, deckY + 12, 3, groundY - (deckY + 12));
+      ctx.fillRect(bay2X + 59, deckY + 12, 3, groundY - (deckY + 12));
+      // Bolted anchor base plates
       ctx.fillStyle = '#0f172a';
-      ctx.fillRect(bay2X - 72, groundY - 4, 22, 4);
-      ctx.fillRect(bay2X + 50, groundY - 4, 22, 4);
-      // Diagonal structural truss brace
+      ctx.fillRect(bay2X - 73, groundY - 4, 25, 4);
+      ctx.fillRect(bay2X + 48, groundY - 4, 25, 4);
+
+      // Diagonal truss X-bracing
       ctx.strokeStyle = '#475569';
-      ctx.lineWidth = 3;
+      ctx.lineWidth = 2.8;
       ctx.beginPath();
       ctx.moveTo(bay2X - 58, deckY + 14);
       ctx.lineTo(bay2X + 58, groundY - 6);
@@ -341,319 +552,439 @@ export const ForkliftAnimation: React.FC = () => {
       ctx.lineTo(bay2X - 58, groundY - 6);
       ctx.stroke();
 
-      // Steel Platform Deck & Safety Hazard Trim
-      ctx.fillStyle = '#1e293b';
-      ctx.fillRect(bay2X - 78, deckY, 156, 13);
-      // Neoprene landing pads
-      ctx.fillStyle = '#0f172a';
-      ctx.fillRect(bay2X - 45, deckY - 3, 24, 3);
-      ctx.fillRect(bay2X + 21, deckY - 3, 24, 3);
-      // High-Vis Yellow/Black Stripe along deck fascia
+      // Gusset plate rivets
+      ctx.fillStyle = '#64748b';
+      [
+        [bay2X - 58, deckY + 15],
+        [bay2X + 58, deckY + 15],
+        [bay2X, (deckY + 14 + groundY - 6) / 2]
+      ].forEach(([gx, gy]) => {
+        ctx.beginPath();
+        ctx.arc(gx, gy, 4, 0, Math.PI * 2);
+        ctx.fill();
+      });
+
+      // Steel Deck Fascia & Hazard Trim
+      const deckGrad = ctx.createLinearGradient(bay2X - 78, deckY, bay2X - 78, deckY + 14);
+      deckGrad.addColorStop(0, '#334155');
+      deckGrad.addColorStop(1, '#0f172a');
+      ctx.fillStyle = deckGrad;
+      ctx.fillRect(bay2X - 78, deckY, 156, 14);
+
+      // Vulcanized Elastomer Pads
+      ctx.fillStyle = '#090d16';
+      ctx.fillRect(bay2X - 46, deckY - 3 + deckCompression * 0.3, 24, 3);
+      ctx.fillRect(bay2X + 22, deckY - 3 + deckCompression * 0.3, 24, 3);
+
+      // High-Vis Hazard Stripes
       ctx.fillStyle = '#eab308';
-      ctx.fillRect(bay2X - 78, deckY + 3, 156, 5);
+      ctx.fillRect(bay2X - 78, deckY + 3.5, 156, 5);
       ctx.fillStyle = '#0f172a';
       for (let s = 0; s < 9; s++) {
-        ctx.fillRect(bay2X - 72 + s * 17, deckY + 3, 7, 5);
+        ctx.fillRect(bay2X - 72 + s * 17, deckY + 3.5, 7, 5);
       }
 
-      // ================= 4. HEAVY-DUTY DIESEL FORKLIFT (FORKLIFT · Nimra Yousif) =================
+      // ================= 4. DIESEL FORKLIFT (FORKLIFT · Nimra Yousif) =================
       ctx.save();
-      ctx.translate(forkliftX, groundY);
+      ctx.translate(forkliftX, groundY + forkliftSquat);
 
-      // Forklift Duplex Hydraulic Mast & Forks (tilting)
-      ctx.save();
-      ctx.translate(58, -18);
-      ctx.rotate(mastTilt);
-
-      // Outer & Inner Mast Rails
-      ctx.fillStyle = '#0f172a';
-      ctx.fillRect(0, -108, 6, 108);
-      ctx.fillStyle = '#334155';
-      ctx.fillRect(6, -118, 4, 114);
-      // Hydraulic Lift Cylinder inside mast
-      ctx.fillStyle = '#94a3b8';
-      ctx.fillRect(2, -95, 3, 90);
-      // Top Mast Pulley
-      ctx.fillStyle = '#f59e0b';
+      // LED Headlight Beam Cone
+      const flBeamGrad = ctx.createLinearGradient(60, -40, 155, -20);
+      flBeamGrad.addColorStop(0, `rgba(254, 240, 138, ${0.22 * headlightBoost})`);
+      flBeamGrad.addColorStop(1, 'rgba(254, 240, 138, 0)');
+      ctx.fillStyle = flBeamGrad;
       ctx.beginPath();
-      ctx.arc(3, -108, 4, 0, Math.PI * 2);
+      ctx.moveTo(62, -42);
+      ctx.lineTo(155, -56);
+      ctx.lineTo(155, -10);
+      ctx.closePath();
       ctx.fill();
 
-      // Moving Fork Carriage & Steel Tines
+      // Articulated Hydraulic Mast-Tilt Cylinder (links chassis cowl to mast)
+      const mastPivotX = 59;
+      const mastPivotY = -18;
+      const mastAttachLocalY = -36;
+      const mastAttachX = mastPivotX - Math.sin(mastTilt) * mastAttachLocalY;
+      const mastAttachY = mastPivotY + Math.cos(mastTilt) * mastAttachLocalY;
+      ctx.strokeStyle = '#334155';
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.moveTo(42, -35);
+      ctx.lineTo((42 + mastAttachX) * 0.55, (-35 + mastAttachY) * 0.55);
+      ctx.stroke();
+      ctx.strokeStyle = '#e2e8f0';
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.moveTo((42 + mastAttachX) * 0.55, (-35 + mastAttachY) * 0.55);
+      ctx.lineTo(mastAttachX, mastAttachY);
+      ctx.stroke();
+
+      // Tilting Duplex Hydraulic Mast, Lift Chains & Tines
+      ctx.save();
+      ctx.translate(mastPivotX, mastPivotY);
+      ctx.rotate(mastTilt);
+
+      // Outer I-Mast Channel
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(0, -108, 6.5, 108);
+      // Inner Stage Channel
+      ctx.fillStyle = '#334155';
+      ctx.fillRect(6.5, -118, 4.5, 114);
+      // Chrome Hydraulic Lift Ram
+      ctx.fillStyle = '#cbd5e1';
+      ctx.fillRect(2.2, -96, 2.5, 92);
+      // Steel Roller Chain & Hydraulic Hose Loop
+      ctx.strokeStyle = '#475569';
+      ctx.setLineDash([2, 1.5]);
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.moveTo(4.5, -108);
+      ctx.lineTo(4.5, -(forkHeight - 18) - 20);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // Top Brass Mast Sheave
+      ctx.fillStyle = '#f59e0b';
+      ctx.beginPath();
+      ctx.arc(4, -108, 4.2, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#0f172a';
+      ctx.beginPath();
+      ctx.arc(4, -108, 1.5, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Moving Fork Carriage & Forged Tapered Tines
       const carriageLocalY = -(forkHeight - 18);
       ctx.fillStyle = '#1e293b';
-      ctx.fillRect(5, carriageLocalY - 26, 6, 26); // backrest guard
+      ctx.fillRect(6, carriageLocalY - 28, 6, 28);
+      // Load backrest grid bars
+      ctx.strokeStyle = '#475569';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.moveTo(7, carriageLocalY - 22);
+      ctx.lineTo(12, carriageLocalY - 22);
+      ctx.moveTo(7, carriageLocalY - 14);
+      ctx.lineTo(12, carriageLocalY - 14);
+      ctx.stroke();
+
+      // Forged Steel Tine (tapered tip)
       ctx.fillStyle = '#475569';
-      ctx.fillRect(10, carriageLocalY - 4, 48, 4.5); // forged steel fork tine
-      ctx.fillRect(10, carriageLocalY - 12, 4, 12);
+      ctx.beginPath();
+      ctx.moveTo(11, carriageLocalY - 4.8);
+      ctx.lineTo(59, carriageLocalY - 3.6);
+      ctx.lineTo(59, carriageLocalY - 1.2);
+      ctx.lineTo(11, carriageLocalY);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillRect(11, carriageLocalY - 14, 4, 14);
 
       ctx.restore();
 
-      // Forklift Chassis & Curved Cast Counterweight
+      // Vertical Diesel Exhaust Stack
+      ctx.fillStyle = '#334155';
+      ctx.fillRect(10, -56, 4, 14);
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(9, -58, 6, 3);
+
+      // Sculpted Crimson Body & Cast Counterweight
       const flGrad = ctx.createLinearGradient(0, -56, 60, -14);
-      flGrad.addColorStop(0, '#c92a34');
-      flGrad.addColorStop(0.6, '#a9212a');
+      flGrad.addColorStop(0, '#dc2626');
+      flGrad.addColorStop(0.45, '#a9212a');
       flGrad.addColorStop(1, '#7f1d1d');
       ctx.fillStyle = flGrad;
       ctx.beginPath();
       ctx.moveTo(4, -14);
-      ctx.lineTo(58, -14);
-      ctx.lineTo(58, -42);
-      ctx.lineTo(36, -46);
+      ctx.lineTo(59, -14);
+      ctx.lineTo(59, -43);
+      ctx.lineTo(38, -46);
       ctx.lineTo(14, -46);
-      ctx.quadraticCurveTo(-4, -46, -2, -26);
+      ctx.quadraticCurveTo(-5, -46, -3, -24);
       ctx.closePath();
       ctx.fill();
       ctx.strokeStyle = '#0f172a';
       ctx.lineWidth = 1.4;
       ctx.stroke();
 
-      // Rear Cast Iron Counterweight Accent
+      // Cast Iron Rear Counterweight + Engine Radiator Louvers
       ctx.fillStyle = '#0f172a';
       ctx.beginPath();
-      ctx.moveTo(0, -24);
+      ctx.moveTo(-2, -24);
       ctx.lineTo(16, -24);
       ctx.lineTo(16, -14);
       ctx.lineTo(3, -14);
       ctx.closePath();
       ctx.fill();
+      // Cooling grille slots
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.25)';
+      ctx.lineWidth = 1;
+      for (let v = 0; v < 4; v++) {
+        ctx.beginPath();
+        ctx.moveTo(4, -40 + v * 3.5);
+        ctx.lineTo(12, -40 + v * 3.5);
+        ctx.stroke();
+      }
 
-      // Crisp FORKLIFT · Nimra Yousif Side Plate on Forklift
+      // Rear Tail / Reverse Indicator Lights
+      ctx.fillStyle = '#ef4444';
+      ctx.fillRect(-2, -34, 3, 5);
+      if (reverseLightOn) {
+        ctx.fillStyle = '#fef9c3';
+        ctx.fillRect(-2, -29, 3, 4);
+      }
+
+      // Official Side Brand Plate
       ctx.fillStyle = '#0f172a';
-      ctx.fillRect(13, -41, 41, 15);
+      ctx.fillRect(14, -41, 41, 15.5);
+      ctx.strokeStyle = '#f59e0b';
+      ctx.lineWidth = 0.7;
+      ctx.strokeRect(14, -41, 41, 15.5);
       ctx.fillStyle = '#ffffff';
       ctx.font = '900 6.5px sans-serif';
       ctx.textAlign = 'center';
-      ctx.fillText('FORKLIFT', 33.5, -34);
+      ctx.fillText('FORKLIFT', 34.5, -33.8);
       ctx.fillStyle = '#fbbf24';
       ctx.font = '700 4.8px sans-serif';
-      ctx.fillText('Nimra Yousif', 33.5, -28);
+      ctx.fillText('Nimra Yousif', 34.5, -27.5);
 
-      // ROPS Steel Overhead Guard & Operator Silhouette
+      // Front Work LED Lamp on Mast Cowl
+      ctx.fillStyle = '#fef08a';
+      ctx.fillRect(58, -44, 3.5, 4.5);
+
+      // ROPS Steel Overhead Guard Cage
       ctx.strokeStyle = '#0f172a';
       ctx.lineWidth = 3;
+      ctx.lineCap = 'round';
       ctx.beginPath();
       ctx.moveTo(16, -46);
-      ctx.lineTo(20, -86);
-      ctx.lineTo(48, -86);
-      ctx.lineTo(54, -42);
+      ctx.lineTo(20, -87);
+      ctx.lineTo(50, -87);
+      ctx.lineTo(56, -43);
+      ctx.stroke();
+      // Roof guard crossbars
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.moveTo(22, -89);
+      ctx.lineTo(48, -89);
       ctx.stroke();
 
-      // Operator (High-Vis Vest & Yellow Hard Hat)
+      // Operator inside Cab (High-Vis Vest, Helmet & Animated Lever Arm)
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(23, -64, 5, 18); // seat backrest
       ctx.fillStyle = '#eab308';
-      ctx.fillRect(26, -68, 12, 16); // torso
+      ctx.fillRect(27, -68, 12, 17); // high-vis jacket
+      // Reflective stripe
+      ctx.fillStyle = '#fef9c3';
+      ctx.fillRect(27, -61, 12, 2.5);
+      // Head + Helmet
       ctx.fillStyle = '#fde68a';
       ctx.beginPath();
-      ctx.arc(32, -73, 4.5, 0, Math.PI * 2); // head
+      ctx.arc(33, -73, 4.3, 0, Math.PI * 2);
       ctx.fill();
       ctx.fillStyle = '#f59e0b';
       ctx.beginPath();
-      ctx.arc(32, -75, 5, Math.PI, 0); // safety helmet
+      ctx.arc(33, -75, 5.2, Math.PI, 0);
       ctx.fill();
-      // Steering wheel
+      // Animated Arm operating hydraulic valve lever
+      ctx.strokeStyle = '#eab308';
+      ctx.lineWidth = 3.2;
+      ctx.beginPath();
+      ctx.moveTo(35, -64);
+      ctx.lineTo(44, -57 + operatorArmAngle * 10);
+      ctx.stroke();
+      // Steering column & wheel
       ctx.strokeStyle = '#334155';
       ctx.lineWidth = 2;
       ctx.beginPath();
-      ctx.moveTo(46, -50);
-      ctx.lineTo(40, -64);
+      ctx.moveTo(49, -47);
+      ctx.lineTo(43, -63);
+      ctx.moveTo(39, -64);
+      ctx.lineTo(47, -62);
       ctx.stroke();
 
-      // Flashing Roof Strobe on Forklift
-      const flBeacon = (Math.sin(elapsed * 10) + 1) / 2;
-      ctx.fillStyle = '#f59e0b';
-      ctx.fillRect(30, -91, 5, 5);
-      ctx.fillStyle = `rgba(251, 191, 36, ${0.25 + flBeacon * 0.6})`;
-      ctx.beginPath();
-      ctx.arc(32.5, -89, 7 + flBeacon * 3.5, 0, Math.PI * 2);
-      ctx.fill();
+      // Flashing Roof Strobe
+      drawStrobe(34, -92, elapsed * 9.5, 5);
 
-      // Forklift Front Drive Tire & Rear Steer Tire (with synced rotation)
-      const drawForkliftWheel = (wx: number, wy: number, r: number, rot: number) => {
-        ctx.save();
-        ctx.translate(wx, wy);
-        ctx.fillStyle = '#0f172a';
-        ctx.beginPath();
-        ctx.arc(0, 0, r, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.rotate(rot);
-        ctx.fillStyle = '#cbd5e1';
-        ctx.beginPath();
-        ctx.arc(0, 0, r * 0.56, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.fillStyle = '#1e293b';
-        ctx.beginPath();
-        ctx.arc(0, 0, r * 0.22, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.fillStyle = '#475569';
-        for (let i = 0; i < 5; i++) {
-          const a = (i * Math.PI * 2) / 5;
-          ctx.beginPath();
-          ctx.arc(Math.cos(a) * r * 0.38, Math.sin(a) * r * 0.38, 1.3, 0, Math.PI * 2);
-          ctx.fill();
-        }
-        ctx.restore();
-      };
-      drawForkliftWheel(50, -13, 13, forkliftWheelRot);
-      drawForkliftWheel(12, -10, 10, forkliftWheelRot * 1.3);
+      // Drive & Steer Lugged Wheels
+      drawLuggedWheel(51, -13, 13.5, forkliftWheelRot, 6, 12);
+      drawLuggedWheel(12, -10.5, 10.5, forkliftWheelRot * 1.28, 5, 10);
 
       ctx.restore();
 
-      // ================= 5. ALL-TERRAIN MOBILE LIFTER CRANE =================
-      // Deployed Hydraulic Outriggers
+      // ================= 5. ALL-TERRAIN 10T COMPACT MOBILE CRANE =================
+      // Hydraulic Outrigger Beams & Timber Pads
       ctx.strokeStyle = '#1e293b';
       ctx.lineWidth = 10;
       ctx.lineCap = 'round';
       ctx.beginPath();
       ctx.moveTo(482, 368);
-      ctx.lineTo(446, 399);
+      ctx.lineTo(446, 397);
       ctx.moveTo(726, 368);
-      ctx.lineTo(766, 399);
+      ctx.lineTo(766, 397);
       ctx.stroke();
-      ctx.fillStyle = '#0f172a';
-      ctx.fillRect(433, 397, 26, 5);
-      ctx.fillRect(753, 397, 26, 5);
+      // Chrome vertical jack cylinder
+      ctx.fillStyle = '#cbd5e1';
+      ctx.fillRect(443, 389, 6, 9);
+      ctx.fillRect(763, 389, 6, 9);
+      // Laminated timber spreader pads
+      ctx.fillStyle = '#78350f';
+      ctx.fillRect(431, 397, 30, 5);
+      ctx.fillRect(751, 397, 30, 5);
 
-      // Heavy Multi-Axle Carrier Frame
-      const chassisGrad = ctx.createLinearGradient(470, 348, 745, 386);
-      chassisGrad.addColorStop(0, '#1e293b');
+      // Multi-Axle Carrier Frame + Side Lockers
+      const chassisGrad = ctx.createLinearGradient(470, 346, 745, 386);
+      chassisGrad.addColorStop(0, '#334155');
+      chassisGrad.addColorStop(0.5, '#1e293b');
       chassisGrad.addColorStop(1, '#0f172a');
       ctx.fillStyle = chassisGrad;
-      ctx.fillRect(470, 348, 272, 34);
+      ctx.fillRect(470, 346, 274, 35);
+
+      // Aluminum deck fender strip & side toolbox detail
+      ctx.fillStyle = '#94a3b8';
+      ctx.fillRect(472, 346, 212, 3);
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(574, 354, 24, 15);
+      ctx.strokeStyle = '#475569';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(574, 354, 24, 15);
 
       // High-Vis Hazard Skirt
       ctx.fillStyle = '#eab308';
-      ctx.fillRect(474, 357, 264, 8);
+      ctx.fillRect(474, 358, 92, 7.5);
+      ctx.fillRect(606, 358, 130, 7.5);
       ctx.fillStyle = '#0f172a';
-      for (let h = 0; h < 14; h++) {
-        ctx.fillRect(482 + h * 18, 357, 8, 8);
-      }
+      for (let h = 0; h < 5; h++) ctx.fillRect(478 + h * 18, 358, 7, 7.5);
+      for (let h = 0; h < 7; h++) ctx.fillRect(610 + h * 18, 358, 7, 7.5);
 
-      // Front Carrier Driver Cab
-      const cabGrad = ctx.createLinearGradient(686, 298, 746, 376);
-      cabGrad.addColorStop(0, '#c92a34');
+      // Front Carrier Cab
+      const cabGrad = ctx.createLinearGradient(686, 298, 748, 376);
+      cabGrad.addColorStop(0, '#dc2626');
       cabGrad.addColorStop(0.55, '#a9212a');
       cabGrad.addColorStop(1, '#6b1117');
       ctx.fillStyle = cabGrad;
       ctx.beginPath();
       ctx.moveTo(686, 348);
-      ctx.lineTo(737, 348);
-      ctx.quadraticCurveTo(746, 348, 746, 338);
-      ctx.lineTo(746, 313);
-      ctx.quadraticCurveTo(746, 300, 733, 300);
-      ctx.lineTo(686, 300);
+      ctx.lineTo(738, 348);
+      ctx.quadraticCurveTo(748, 348, 748, 338);
+      ctx.lineTo(748, 312);
+      ctx.quadraticCurveTo(748, 299, 734, 299);
+      ctx.lineTo(686, 299);
       ctx.closePath();
       ctx.fill();
-
-      // Driver Cab Windshield Glass with reflection streak
-      const glassGrad = ctx.createLinearGradient(708, 305, 741, 336);
-      glassGrad.addColorStop(0, '#e0f2fe');
-      glassGrad.addColorStop(1, '#7dd3fc');
-      ctx.fillStyle = glassGrad;
-      ctx.fillRect(708, 305, 33, 28);
       ctx.strokeStyle = '#0f172a';
-      ctx.lineWidth = 1.5;
-      ctx.strokeRect(708, 305, 33, 28);
-      ctx.strokeStyle = 'rgba(255,255,255,0.65)';
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.moveTo(713, 330);
-      ctx.lineTo(725, 308);
+      ctx.lineWidth = 1.2;
       ctx.stroke();
 
-      // LED Headlights & Front Bumper
+      // Carrier Windshield Glass with specular glint
+      const glassGrad = ctx.createLinearGradient(708, 304, 742, 336);
+      glassGrad.addColorStop(0, '#e0f2fe');
+      glassGrad.addColorStop(0.6, '#7dd3fc');
+      glassGrad.addColorStop(1, '#0284c7');
+      ctx.fillStyle = glassGrad;
+      ctx.fillRect(708, 304, 34, 29);
+      ctx.strokeStyle = '#0f172a';
+      ctx.lineWidth = 1.4;
+      ctx.strokeRect(708, 304, 34, 29);
+      ctx.strokeStyle = 'rgba(255,255,255,0.7)';
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.moveTo(713, 330);
+      ctx.lineTo(726, 307);
+      ctx.stroke();
+      // Side mirror & cab door handle
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(745, 310, 4, 12);
+      ctx.fillRect(692, 328, 7, 2.5);
+
+      // LED Headlights & Steel Front Bumper
       ctx.fillStyle = '#fef08a';
-      ctx.fillRect(741, 338, 5, 10);
-      ctx.fillStyle = '#e2e8f0';
-      ctx.fillRect(738, 356, 10, 16);
+      ctx.fillRect(742, 338, 6, 9);
+      ctx.fillStyle = '#cbd5e1';
+      ctx.fillRect(739, 356, 11, 16);
 
       // Dual Rooftop Amber Strobes
-      const cabBeacon = (Math.sin(elapsed * 9) + 1) / 2;
-      ctx.fillStyle = '#f59e0b';
-      ctx.fillRect(696, 295, 6, 5);
-      ctx.fillRect(726, 295, 6, 5);
-      ctx.fillStyle = `rgba(251, 191, 36, ${0.28 + cabBeacon * 0.55})`;
-      ctx.beginPath();
-      ctx.arc(699, 297, 7 + cabBeacon * 4, 0, Math.PI * 2);
-      ctx.arc(729, 297, 7 + cabBeacon * 4, 0, Math.PI * 2);
-      ctx.fill();
+      drawStrobe(699, 296, elapsed * 8.8, 5);
+      drawStrobe(730, 296, elapsed * 8.8 + 1.2, 5);
 
-      // 4 All-Terrain Carrier Axles & Wheels
+      // 4 All-Terrain Lugged Carrier Axles
       [494, 554, 614, 674].forEach((cx) => {
-        ctx.fillStyle = '#0f172a';
-        ctx.beginPath();
-        ctx.arc(cx, 389, 21, 0, Math.PI * 2);
-        ctx.fill();
-        const rimGrad = ctx.createLinearGradient(cx - 13, 376, cx + 13, 402);
-        rimGrad.addColorStop(0, '#f8fafc');
-        rimGrad.addColorStop(0.6, '#94a3b8');
-        rimGrad.addColorStop(1, '#475569');
-        ctx.fillStyle = rimGrad;
-        ctx.beginPath();
-        ctx.arc(cx, 389, 13, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.fillStyle = '#0f172a';
-        ctx.beginPath();
-        ctx.arc(cx, 389, 4.5, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.fillStyle = '#334155';
-        for (let a = 0; a < 6; a++) {
-          const ang = (a * Math.PI) / 3;
-          ctx.beginPath();
-          ctx.arc(cx + Math.cos(ang) * 8.5, 389 + Math.sin(ang) * 8.5, 1.4, 0, Math.PI * 2);
-          ctx.fill();
-        }
+        drawLuggedWheel(cx, 388, 21.5, 0, 6, 14);
       });
 
-      // ================= 6. CRANE TURRET, COUNTERWEIGHT & DYNAMIC HYDRAULIC CYLINDER =================
-      // Turntable Bearing Ring
+      // ================= 6. CRANE TURRET, 10T SPEC COUNTERWEIGHT & LUFFING PISTON =================
+      // Turntable Slew Bearing Gear Ring
       ctx.fillStyle = '#334155';
-      ctx.fillRect(520, 336, 92, 12);
-      ctx.strokeStyle = '#0f172a';
-      ctx.lineWidth = 1;
-      ctx.strokeRect(520, 336, 92, 12);
+      ctx.fillRect(520, 334, 94, 12);
+      ctx.fillStyle = '#0f172a';
+      for (let gt = 0; gt < 13; gt++) {
+        ctx.fillRect(523 + gt * 7, 338, 3.5, 4);
+      }
 
-      // Turret Body
-      const turretGrad = ctx.createLinearGradient(530, 272, 610, 336);
-      turretGrad.addColorStop(0, '#c92a34');
+      // Upper Turret Housing
+      const turretGrad = ctx.createLinearGradient(534, 272, 608, 334);
+      turretGrad.addColorStop(0, '#dc2626');
       turretGrad.addColorStop(0.55, '#a9212a');
       turretGrad.addColorStop(1, '#580f15');
       ctx.fillStyle = turretGrad;
-      ctx.fillRect(538, 278, 56, 58);
+      ctx.fillRect(538, 276, 58, 58);
+      ctx.strokeStyle = '#0f172a';
+      ctx.lineWidth = 1.2;
+      ctx.strokeRect(538, 276, 58, 58);
 
-      // 10T Heavy Counterweight Block
+      // 10T SPEC Counterweight Block + Exhaust Pipe
+      ctx.fillStyle = '#334155';
+      ctx.fillRect(639, 265, 5, 14);
       ctx.fillStyle = '#0f172a';
-      ctx.fillRect(594, 274, 48, 62);
-      ctx.strokeStyle = '#334155';
-      ctx.lineWidth = 1.8;
-      ctx.strokeRect(594, 274, 48, 62);
+      ctx.fillRect(596, 272, 50, 62);
+      ctx.strokeStyle = '#475569';
+      ctx.lineWidth = 1.6;
+      ctx.strokeRect(596, 272, 50, 62);
+      // Hazard stripe bottom counterweight edge
+      ctx.fillStyle = '#eab308';
+      ctx.fillRect(597, 326, 48, 6);
+      ctx.fillStyle = '#0f172a';
+      for (let cs = 0; cs < 4; cs++) ctx.fillRect(601 + cs * 12, 326, 6, 6);
+
       ctx.fillStyle = '#fbbf24';
       ctx.font = '900 7.5px monospace';
       ctx.textAlign = 'center';
-      ctx.fillText('10T SPEC', 618, 308);
+      ctx.fillText('10T SPEC', 621, 303);
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = '700 4.8px sans-serif';
+      ctx.fillText('CERTIFIED UAE', 621, 313);
 
-      // Panoramic Crane Operator Cabin
+      // Panoramic Crane Operator Cab + Illuminated Green LMI Console
       ctx.fillStyle = '#0f172a';
-      ctx.fillRect(522, 268, 34, 50);
-      ctx.fillStyle = '#bae6fd';
-      ctx.fillRect(525, 272, 28, 42);
-      ctx.strokeStyle = '#0284c7';
-      ctx.lineWidth = 1;
-      ctx.strokeRect(525, 272, 28, 42);
+      ctx.fillRect(522, 266, 34, 52);
+      const craneCabGlass = ctx.createLinearGradient(525, 270, 553, 314);
+      craneCabGlass.addColorStop(0, '#e0f2fe');
+      craneCabGlass.addColorStop(1, '#7dd3fc');
+      ctx.fillStyle = craneCabGlass;
+      ctx.fillRect(525, 270, 28, 44);
+      // Crane operator silhouette + green LMI gauge bar
+      ctx.fillStyle = '#eab308';
+      ctx.fillRect(536, 290, 10, 14);
+      ctx.fillStyle = '#f59e0b';
+      ctx.beginPath();
+      ctx.arc(541, 286, 4, Math.PI, 0);
+      ctx.fill();
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(526, 297, 8, 12);
+      ctx.fillStyle = lmiLoadFactor > 0.72 ? '#f59e0b' : '#22c55e';
+      ctx.fillRect(527.5, 299 + (1 - lmiLoadFactor) * 7, 5, Math.max(2, lmiLoadFactor * 8));
 
       // Boom Geometry Calculations
       const boomAngle = Math.atan2(boomTipY - pivotY, boomTipX - pivotX);
       const boomLength = Math.hypot(boomTipX - pivotX, boomTipY - pivotY);
 
-      // Dynamic Articulated Hydraulic Luffing Piston
-      const cylBaseX = 534;
-      const cylBaseY = 318;
-      const attachDist = Math.min(boomLength * 0.36, 132);
+      // Articulated Hydraulic Luffing Piston
+      const cylBaseX = 536;
+      const cylBaseY = 316;
+      const attachDist = Math.min(boomLength * 0.36, 134);
       const attachX = pivotX + Math.cos(boomAngle) * attachDist;
       const attachY = pivotY + Math.sin(boomAngle) * attachDist + 10;
       const midCylX = cylBaseX + (attachX - cylBaseX) * 0.56;
       const midCylY = cylBaseY + (attachY - cylBaseY) * 0.56;
 
-      // Outer Hydraulic Barrel
       ctx.strokeStyle = '#1e293b';
       ctx.lineWidth = 12;
       ctx.lineCap = 'round';
@@ -661,15 +992,18 @@ export const ForkliftAnimation: React.FC = () => {
       ctx.moveTo(cylBaseX, cylBaseY);
       ctx.lineTo(midCylX, midCylY);
       ctx.stroke();
-      // Gleaming Chrome Piston Rod
-      ctx.strokeStyle = '#e2e8f0';
+
+      const rodGrad = ctx.createLinearGradient(midCylX, midCylY - 4, attachX, attachY + 4);
+      rodGrad.addColorStop(0, '#f8fafc');
+      rodGrad.addColorStop(1, '#cbd5e1');
+      ctx.strokeStyle = rodGrad;
       ctx.lineWidth = 6;
       ctx.beginPath();
       ctx.moveTo(midCylX, midCylY);
       ctx.lineTo(attachX, attachY);
       ctx.stroke();
 
-      // ================= 7. TELESCOPIC BOOM & FORKLIFT / NIMRA YOUSIF BRANDING =================
+      // ================= 7. 3-STAGE TELESCOPIC BOOM & BRAND PLATE =================
       ctx.fillStyle = '#0f172a';
       ctx.beginPath();
       ctx.arc(pivotX, pivotY, 13, 0, Math.PI * 2);
@@ -686,7 +1020,7 @@ export const ForkliftAnimation: React.FC = () => {
       // Base Boom Stage (Crimson Red Enamel)
       const baseBoomGrad = ctx.createLinearGradient(0, -17, 0, 17);
       baseBoomGrad.addColorStop(0, '#fca5a5');
-      baseBoomGrad.addColorStop(0.2, '#c92a34');
+      baseBoomGrad.addColorStop(0.2, '#dc2626');
       baseBoomGrad.addColorStop(0.65, '#a9212a');
       baseBoomGrad.addColorStop(1, '#4c0519');
       ctx.fillStyle = baseBoomGrad;
@@ -694,8 +1028,12 @@ export const ForkliftAnimation: React.FC = () => {
       ctx.strokeStyle = '#0f172a';
       ctx.lineWidth = 1.4;
       ctx.strokeRect(0, -16, boomLength * 0.56, 32);
+      // Bronze wear pads at stage collar
+      ctx.fillStyle = '#d97706';
+      ctx.fillRect(boomLength * 0.56 - 4, -15, 4, 4);
+      ctx.fillRect(boomLength * 0.56 - 4, 11, 4, 4);
 
-      // Official FORKLIFT · Nimra Yousif Brand Plate on Main Boom
+      // Official FORKLIFT · Nimra Yousif Brand Plate
       ctx.save();
       ctx.translate(boomLength * 0.28, 0);
       ctx.rotate(Math.PI);
@@ -714,12 +1052,15 @@ export const ForkliftAnimation: React.FC = () => {
       ctx.fillText('Nimra Yousif · نمرة يوسف', 0, 8.5);
       ctx.restore();
 
-      // Telescopic Stage 2 (Slate Steel)
+      // Telescopic Stage 2
       ctx.fillStyle = '#334155';
       ctx.fillRect(boomLength * 0.55, -11.5, boomLength * 0.24, 23);
       ctx.strokeStyle = '#0f172a';
       ctx.lineWidth = 1;
       ctx.strokeRect(boomLength * 0.55, -11.5, boomLength * 0.24, 23);
+      ctx.fillStyle = '#d97706';
+      ctx.fillRect(boomLength * 0.79 - 3, -10.5, 3, 3.5);
+      ctx.fillRect(boomLength * 0.79 - 3, 7, 3, 3.5);
 
       // Telescopic Stage 3 (Alloy Tip)
       const headBoomGrad = ctx.createLinearGradient(0, -8, 0, 8);
@@ -732,29 +1073,29 @@ export const ForkliftAnimation: React.FC = () => {
       ctx.lineWidth = 1;
       ctx.strokeRect(boomLength * 0.78, -8, boomLength * 0.22, 16);
 
-      // Hydraulic Cable Reel Hose Catenary under Boom
+      // Hydraulic Cable Reel Hose Catenary
       ctx.strokeStyle = 'rgba(15, 23, 42, 0.75)';
-      ctx.lineWidth = 1.6;
+      ctx.lineWidth = 1.8;
       ctx.beginPath();
       ctx.moveTo(15, 16);
-      ctx.quadraticCurveTo(boomLength * 0.35, 27, boomLength * 0.75, 12);
+      ctx.quadraticCurveTo(boomLength * 0.36, 28, boomLength * 0.76, 12);
       ctx.stroke();
 
-      // Rotating Head Sheave Pulley
+      // Rotating Multi-Sheave Boom Head Pulley
       ctx.save();
       ctx.translate(boomLength, 0);
       ctx.fillStyle = '#0f172a';
       ctx.beginPath();
-      ctx.arc(0, 0, 10, 0, Math.PI * 2);
+      ctx.arc(0, 0, 10.5, 0, Math.PI * 2);
       ctx.fill();
       ctx.rotate(pulleyRot);
       ctx.strokeStyle = '#fbbf24';
-      ctx.lineWidth = 1.5;
+      ctx.lineWidth = 1.6;
       ctx.beginPath();
-      ctx.moveTo(-6, 0);
-      ctx.lineTo(6, 0);
-      ctx.moveTo(0, -6);
-      ctx.lineTo(0, 6);
+      ctx.moveTo(-6.5, 0);
+      ctx.lineTo(6.5, 0);
+      ctx.moveTo(0, -6.5);
+      ctx.lineTo(0, 6.5);
       ctx.stroke();
       ctx.fillStyle = '#f59e0b';
       ctx.beginPath();
@@ -762,94 +1103,99 @@ export const ForkliftAnimation: React.FC = () => {
       ctx.fill();
       ctx.restore();
 
-      // Aircraft Warning Strobe on Boom Head
-      const boomBeacon = (Math.sin(elapsed * 8) + 1) / 2;
-      ctx.fillStyle = '#f59e0b';
-      ctx.beginPath();
-      ctx.arc(boomLength - 8, -14, 4, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = `rgba(254, 240, 138, ${0.3 + boomBeacon * 0.6})`;
-      ctx.beginPath();
-      ctx.arc(boomLength - 8, -14, 9 + boomBeacon * 5, 0, Math.PI * 2);
-      ctx.fill();
+      // Boom Head Aircraft Strobe
+      drawStrobe(boomLength - 8, -14, elapsed * 8.2, 4.5);
 
       ctx.restore();
 
-      // ================= 8. WIRE ROPES, HOOK BLOCK & RIGGING SLINGS =================
+      // ================= 8. 4-PART WIRE ROPE REEVING, HOOK BLOCK & SLINGS =================
       ctx.strokeStyle = '#334155';
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.moveTo(boomTipX - 3, boomTipY + 4);
-      ctx.lineTo(hookX - 3, hookY - 12);
-      ctx.moveTo(boomTipX + 3, boomTipY + 4);
-      ctx.lineTo(hookX + 3, hookY - 12);
-      ctx.stroke();
+      ctx.lineWidth = 1.4;
+      [-4.5, -1.5, 1.5, 4.5].forEach((offset) => {
+        ctx.beginPath();
+        ctx.moveTo(boomTipX + offset * 0.8, boomTipY + 4);
+        ctx.lineTo(hookX + offset * 0.9, hookY - 14);
+        ctx.stroke();
+      });
 
-      // High-Vis Hook Block
+      // High-Vis 10T Snatch Hook Block
       ctx.fillStyle = '#eab308';
-      ctx.fillRect(hookX - 11, hookY - 14, 22, 20);
+      ctx.fillRect(hookX - 11.5, hookY - 14, 23, 21);
       ctx.fillStyle = '#0f172a';
-      ctx.fillRect(hookX - 11, hookY - 14, 6, 20);
-      ctx.fillRect(hookX + 5, hookY - 14, 6, 20);
+      ctx.fillRect(hookX - 11.5, hookY - 14, 5.5, 21);
+      ctx.fillRect(hookX + 6, hookY - 14, 5.5, 21);
       ctx.strokeStyle = '#0f172a';
       ctx.lineWidth = 1.4;
-      ctx.strokeRect(hookX - 11, hookY - 14, 22, 20);
+      ctx.strokeRect(hookX - 11.5, hookY - 14, 23, 21);
       ctx.fillStyle = '#0f172a';
       ctx.beginPath();
-      ctx.arc(hookX, hookY - 4, 3.5, 0, Math.PI * 2);
+      ctx.arc(hookX, hookY - 3.5, 3.5, 0, Math.PI * 2);
       ctx.fill();
 
-      // Forged Safety Swivel Hook
+      // Forged Safety Swivel Hook + Latch
       ctx.strokeStyle = '#1e293b';
-      ctx.lineWidth = 4;
+      ctx.lineWidth = 3.8;
       ctx.lineCap = 'round';
       ctx.beginPath();
-      ctx.moveTo(hookX, hookY + 6);
+      ctx.moveTo(hookX, hookY + 7);
       ctx.lineTo(hookX, hookY + 15);
       ctx.bezierCurveTo(hookX + 10, hookY + 21, hookX - 8, hookY + 30, hookX - 5, hookY + 21);
       ctx.stroke();
+      // Safety latch bar
+      ctx.strokeStyle = '#f59e0b';
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.moveTo(hookX + 1, hookY + 15);
+      ctx.lineTo(hookX - 4.5, hookY + 21);
+      ctx.stroke();
 
-      // 4-Leg Heavy Wire Slings
+      // 4-Leg Heavy Wire Slings & Shackles
       if (slingsAttached && slingTension > 0.05) {
         ctx.save();
         ctx.globalAlpha = Math.min(1, slingTension);
-        ctx.strokeStyle = '#475569';
-        ctx.lineWidth = 1.8;
-        ctx.beginPath();
-        ctx.moveTo(hookX, hookY + 21);
-        ctx.lineTo(crateX - 50, crateY - 46);
-        ctx.moveTo(hookX, hookY + 21);
-        ctx.lineTo(crateX - 20, crateY - 46);
-        ctx.moveTo(hookX, hookY + 21);
-        ctx.lineTo(crateX + 20, crateY - 46);
-        ctx.moveTo(hookX, hookY + 21);
-        ctx.lineTo(crateX + 50, crateY - 46);
-        ctx.stroke();
+        ctx.strokeStyle = '#334155';
+        ctx.lineWidth = 1.7;
+        const slackDrop = (1 - slingTension) * 6;
+        [-49, -19, 19, 49].forEach((lugX) => {
+          const tx = crateX + lugX * Math.cos(crateAngle) + 46 * Math.sin(crateAngle);
+          const ty = crateY - 46 * Math.cos(crateAngle) + lugX * Math.sin(crateAngle);
+          ctx.beginPath();
+          ctx.moveTo(hookX, hookY + 21);
+          ctx.quadraticCurveTo((hookX + tx) / 2, (hookY + 21 + ty) / 2 + slackDrop, tx, ty);
+          ctx.stroke();
+
+          // Red lifting shackle pin
+          ctx.fillStyle = '#a9212a';
+          ctx.beginPath();
+          ctx.arc(tx, ty - 1, 2.3, 0, Math.PI * 2);
+          ctx.fill();
+        });
         ctx.restore();
       }
 
-      // ================= 9. 3D INDUSTRIAL STEEL CARGO UNIT (5,000 KG) =================
+      // ================= 9. 3D INDUSTRIAL EQUIPMENT MODULE (7,500 KG · 10T MAX) =================
       if (crateOpacity > 0.01) {
         ctx.save();
         ctx.globalAlpha = crateOpacity;
 
-        // Dynamic Ground Contact Shadow
+        // Ground Contact Shadow
         const shadowDist = Math.max(0, groundY - crateY);
         const shadowScale = Math.max(0.45, 1 - shadowDist / 260);
         const shadowAlpha = Math.max(0.06, 0.34 - shadowDist / 340);
         ctx.fillStyle = `rgba(15, 23, 42, ${shadowAlpha})`;
         ctx.beginPath();
-        ctx.ellipse(crateX, groundY, 56 * shadowScale, 7 * shadowScale, 0, 0, Math.PI * 2);
+        ctx.ellipse(crateX, groundY + 1, 56 * shadowScale, 7 * shadowScale, 0, 0, Math.PI * 2);
         ctx.fill();
 
         ctx.translate(crateX, crateY);
+        ctx.rotate(crateAngle);
 
         const cW = 112;
         const cH = 46;
         const cX = -cW / 2;
         const cY = -cH;
 
-        // 3D Isometric Top Roof
+        // Top Roof Panel
         ctx.fillStyle = '#1e3a8a';
         ctx.beginPath();
         ctx.moveTo(cX, cY);
@@ -862,7 +1208,7 @@ export const ForkliftAnimation: React.FC = () => {
         ctx.lineWidth = 1;
         ctx.stroke();
 
-        // 3D Isometric Right Flank
+        // Right Flank Panel
         ctx.fillStyle = '#0f172a';
         ctx.beginPath();
         ctx.moveTo(cX + cW, cY);
@@ -872,7 +1218,7 @@ export const ForkliftAnimation: React.FC = () => {
         ctx.closePath();
         ctx.fill();
 
-        // Front Enamel Panel
+        // Front Corrugated Steel Panel
         const contGrad = ctx.createLinearGradient(cX, cY, cX, cY + cH);
         contGrad.addColorStop(0, '#2563eb');
         contGrad.addColorStop(0.35, '#1d4ed8');
@@ -883,9 +1229,9 @@ export const ForkliftAnimation: React.FC = () => {
         ctx.lineWidth = 1.6;
         ctx.strokeRect(cX, cY, cW, cH);
 
-        // Corrugated Vertical Ribs
+        // Vertical Corrugation Ribs
         for (let r = cX + 8; r < cX + cW - 8; r += 11) {
-          ctx.strokeStyle = 'rgba(255, 255, 255, 0.22)';
+          ctx.strokeStyle = 'rgba(255, 255, 255, 0.2)';
           ctx.lineWidth = 1.1;
           ctx.beginPath();
           ctx.moveTo(r, cY + 3);
@@ -899,40 +1245,99 @@ export const ForkliftAnimation: React.FC = () => {
           ctx.stroke();
         }
 
-        // ISO Corner Castings
+        // ISO Corner Castings + Top Lifting Lugs
         ctx.fillStyle = '#0f172a';
         ctx.fillRect(cX, cY, 6, 6);
         ctx.fillRect(cX + cW - 6, cY, 6, 6);
         ctx.fillRect(cX, cY + cH - 6, 6, 6);
         ctx.fillRect(cX + cW - 6, cY + cH - 6, 6, 6);
 
-        // Spec Plaque: FORKLIFT · Nimra Yousif
+        // Forklift Tine Entry Pockets at Base
+        ctx.fillStyle = '#090d16';
+        ctx.fillRect(cX + 22, cY + cH - 6, 16, 4.5);
+        ctx.fillRect(cX + cW - 38, cY + cH - 6, 16, 4.5);
+
+        // Spec Plaque
         ctx.fillStyle = '#ffffff';
-        ctx.fillRect(cX + 11, cY + 9, cW - 22, 28);
+        ctx.fillRect(cX + 11, cY + 8.5, cW - 22, 27);
         ctx.strokeStyle = '#94a3b8';
         ctx.lineWidth = 1;
-        ctx.strokeRect(cX + 11, cY + 9, cW - 22, 28);
+        ctx.strokeRect(cX + 11, cY + 8.5, cW - 22, 27);
 
         ctx.fillStyle = '#0f172a';
-        ctx.font = '900 7.2px sans-serif';
+        ctx.font = '900 7px sans-serif';
         ctx.textAlign = 'center';
-        ctx.fillText('FORKLIFT · NIMRA YOUSIF', 0, cY + 19);
+        ctx.fillText('FORKLIFT · NIMRA YOUSIF', 0, cY + 18);
 
         ctx.fillStyle = '#a9212a';
-        ctx.font = '900 10.5px sans-serif';
-        ctx.fillText('5,000 KG · UAE', 0, cY + 31.5);
+        ctx.font = '900 9.6px sans-serif';
+        ctx.fillText('7,500 KG · 10T MAX', 0, cY + 30);
 
         ctx.restore();
       }
 
+      // ================= 10. PARTICLE RENDERING (EXHAUST + DUST) =================
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const pt = particles[i];
+        pt.x += pt.vx * dt;
+        pt.y += pt.vy * dt;
+        pt.size += dt * 7.5;
+        pt.life += dt;
+        if (pt.life >= pt.maxLife) {
+          particles.splice(i, 1);
+          continue;
+        }
+        const a = Math.max(0, 1 - pt.life / pt.maxLife) * pt.alpha;
+        ctx.fillStyle = `rgba(${pt.r}, ${pt.g}, ${pt.b}, ${a.toFixed(3)})`;
+        ctx.beginPath();
+        ctx.arc(pt.x, pt.y, pt.size, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
       ctx.restore();
-      animationFrameId = requestAnimationFrame(render);
+
+      if (!prefersReducedMotion && isInViewport && isTabVisible) {
+        animationFrameId = requestAnimationFrame(renderFrame);
+      } else {
+        animationFrameId = 0;
+      }
     };
 
-    animationFrameId = requestAnimationFrame(render);
+    const resumeAnimation = () => {
+      if (!prefersReducedMotion && isInViewport && isTabVisible && animationFrameId === 0) {
+        lastFrameTime = performance.now();
+        animationFrameId = requestAnimationFrame(renderFrame);
+      }
+    };
+
+    let observer: IntersectionObserver | null = null;
+    if (typeof IntersectionObserver !== 'undefined') {
+      observer = new IntersectionObserver(
+        (entries) => {
+          isInViewport = entries[0]?.isIntersecting ?? true;
+          if (isInViewport) {
+            resumeAnimation();
+          }
+        },
+        { threshold: 0.05 }
+      );
+      observer.observe(canvas);
+    }
+
+    const handleVisibility = () => {
+      isTabVisible = document.visibilityState !== 'hidden';
+      if (isTabVisible) {
+        resumeAnimation();
+      }
+    };
+    document.addEventListener('visibilitychange', handleVisibility);
+
+    animationFrameId = requestAnimationFrame(renderFrame);
 
     return () => {
-      cancelAnimationFrame(animationFrameId);
+      if (animationFrameId) cancelAnimationFrame(animationFrameId);
+      observer?.disconnect();
+      document.removeEventListener('visibilitychange', handleVisibility);
       window.removeEventListener('resize', handleResize);
     };
   }, []);
@@ -940,10 +1345,11 @@ export const ForkliftAnimation: React.FC = () => {
   return (
     <canvas
       ref={canvasRef}
-      className="w-full max-w-2xl h-[330px] sm:h-[400px] select-none pointer-events-none block mx-auto bg-transparent border-0 outline-none shadow-none"
-      aria-label="FORKLIFT Nimra Yousif Forklift and Mobile Crane Live Transfer Animation"
+      width={860}
+      height={450}
+      className="w-full max-w-2xl aspect-[860/450] h-auto max-h-[330px] sm:max-h-[405px] select-none pointer-events-none block mx-auto bg-transparent border-0 outline-none shadow-none"
+      aria-label="FORKLIFT Nimra Yousif 10 Ton Forklift and Pickup Crane Animation"
       style={{ background: 'transparent' }}
     />
   );
 };
-

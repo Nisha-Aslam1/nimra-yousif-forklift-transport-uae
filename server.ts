@@ -5,10 +5,25 @@ import path from 'path';
 import fs from 'fs';
 import crypto from 'crypto';
 import helmet from 'helmet';
+import compression from 'compression';
 import rateLimit from 'express-rate-limit';
 import { Server as SocketIOServer } from 'socket.io';
 import { MongoClient, Db } from 'mongodb';
 import { fileURLToPath } from 'url';
+import {
+  LEGACY_ROUTE_MAP,
+  PRIMARY_DOMAIN,
+  ROUTE_SEO_MAP,
+  SITE_BRAND_AR,
+  SITE_BRAND_EN,
+  SITE_EMAIL,
+  SITE_NAME_EN,
+  SITE_PHONE_DISPLAY,
+  buildStructuredDataGraph,
+  ensureTrailingSlash,
+  resolveCanonicalPath,
+  toLocalizedPath
+} from './src/seo/routeMeta';
 
 dotenv.config();
 
@@ -31,6 +46,7 @@ app.use(
     xFrameOptions: false
   })
 );
+app.use(compression({ threshold: 512 }));
 app.use(express.json({ limit: '100kb' }));
 
 // Optional explicit origin allowlist for cross-origin API calls (no wildcard on auth routes)
@@ -51,7 +67,7 @@ app.use('/api', (req, res, next) => {
 
 const apiLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
-  max: 250,
+  max: 600,
   standardHeaders: true,
   legacyHeaders: false
 });
@@ -73,6 +89,73 @@ const writeLimiter = rateLimit({
 });
 
 app.use('/api', apiLimiter);
+
+const CANONICAL_BASE = (process.env.CANONICAL_BASE_URL || PRIMARY_DOMAIN).replace(/\/+$/, '');
+
+// 301 Canonical Host, Legacy Routes, ?lang=ar -> /ar/ & Trailing-Slash Normalization
+app.use((req, res, next) => {
+  if (req.method !== 'GET' && req.method !== 'HEAD') {
+    return next();
+  }
+
+  const rawHost = (req.get('host') || '').split(':')[0].toLowerCase();
+  if (
+    rawHost === 'www.liftfleetuae.com' ||
+    rawHost === 'nimrayousaftransport.com' ||
+    rawHost === 'www.nimrayousaftransport.com'
+  ) {
+    return res.redirect(301, `${CANONICAL_BASE}${req.originalUrl}`);
+  }
+
+  const reqPath = req.path || '/';
+  if (
+    reqPath.startsWith('/api') ||
+    reqPath.startsWith('/socket.io') ||
+    reqPath.startsWith('/assets') ||
+    reqPath.startsWith('/images') ||
+    reqPath.startsWith('/src/') ||
+    reqPath.startsWith('/@') ||
+    reqPath.startsWith('/node_modules') ||
+    reqPath === '/robots.txt' ||
+    reqPath === '/sitemap.xml' ||
+    /\.[a-z0-9]+$/i.test(reqPath)
+  ) {
+    if (reqPath !== '/index.html') {
+      return next();
+    }
+  }
+
+  const searchParams = new URLSearchParams(
+    req.originalUrl.includes('?') ? req.originalUrl.slice(req.originalUrl.indexOf('?') + 1) : ''
+  );
+
+  if (reqPath === '/index.html') {
+    const target = searchParams.get('lang') === 'ar' ? '/ar/' : '/';
+    searchParams.delete('lang');
+    const qs = searchParams.toString();
+    return res.redirect(301, `${target}${qs ? `?${qs}` : ''}`);
+  }
+
+  const resolved = resolveCanonicalPath(reqPath);
+  const queryLangIsAr = searchParams.get('lang') === 'ar';
+  let targetPath = resolved.canonicalPath;
+
+  if (queryLangIsAr) {
+    searchParams.delete('lang');
+    targetPath = resolved.basePath === '/' ? '/ar/' : `/ar${resolved.basePath}`;
+  } else if (searchParams.has('lang')) {
+    searchParams.delete('lang');
+  }
+
+  const remainingQs = searchParams.toString();
+  const normalizedSuffix = remainingQs ? `?${remainingQs}` : '';
+
+  if (reqPath !== targetPath || queryLangIsAr) {
+    return res.redirect(301, `${targetPath}${normalizedSuffix}`);
+  }
+
+  next();
+});
 
 const DATA_DIR = path.join(__dirname, 'data');
 const DB_FILE = path.join(DATA_DIR, 'database.json');
@@ -96,8 +179,8 @@ const initialMachinery = [
       operator: 'Certified Operator Optional',
       availability: '24/7 Dispatch UAE-Wide'
     },
-    main_image: '/images/fleet/forklift.jpg',
-    gallery: ['/images/fleet/forklift.jpg', '/images/fleet/forklift-7-ton.jpg'],
+    main_image: '/images/fleet/forklift.webp',
+    gallery: ['/images/fleet/forklift.webp', '/images/fleet/forklift-7-ton.webp'],
     availability_status: 'Available',
     published: true,
     created_at: nowIso
@@ -118,8 +201,8 @@ const initialMachinery = [
       mastHeight: '4.5 – 5.5 Meters',
       condition: 'Inspected & Certified'
     },
-    main_image: '/images/fleet/forklift-7-ton.jpg',
-    gallery: ['/images/fleet/forklift-7-ton.jpg'],
+    main_image: '/images/fleet/forklift-7-ton.webp',
+    gallery: ['/images/fleet/forklift-7-ton.webp'],
     availability_status: 'Available',
     published: true,
     created_at: nowIso
@@ -140,8 +223,8 @@ const initialMachinery = [
       transmission: 'Powershift Automatic',
       condition: 'Ready for Dispatch'
     },
-    main_image: '/images/fleet/forklift-10-ton.jpg',
-    gallery: ['/images/fleet/forklift-10-ton.jpg'],
+    main_image: '/images/fleet/forklift-10-ton.webp',
+    gallery: ['/images/fleet/forklift-10-ton.webp'],
     availability_status: 'Available',
     published: true,
     created_at: nowIso
@@ -162,8 +245,8 @@ const initialMachinery = [
       fuelOptions: 'Diesel / Electric',
       condition: 'Certified 24/7 Ready'
     },
-    main_image: '/images/fleet/forklift-15-ton.jpg',
-    gallery: ['/images/fleet/forklift-15-ton.jpg'],
+    main_image: '/images/fleet/forklift-15-ton.webp',
+    gallery: ['/images/fleet/forklift-15-ton.webp'],
     availability_status: 'Available',
     published: true,
     created_at: nowIso
@@ -184,8 +267,8 @@ const initialMachinery = [
       cabin: 'Ergonomic Operator Station',
       condition: 'Third-Party Certified'
     },
-    main_image: '/images/fleet/forklift-20-ton.jpg',
-    gallery: ['/images/fleet/forklift-20-ton.jpg'],
+    main_image: '/images/fleet/forklift-20-ton.webp',
+    gallery: ['/images/fleet/forklift-20-ton.webp'],
     availability_status: 'Available',
     published: true,
     created_at: nowIso
@@ -206,30 +289,30 @@ const initialMachinery = [
       noiseLevel: 'Ultra Quiet / Zero Emissions',
       condition: 'Top Tier Ready'
     },
-    main_image: '/images/fleet/forklift-25-ton.jpg',
-    gallery: ['/images/fleet/forklift-25-ton.jpg'],
+    main_image: '/images/fleet/forklift-25-ton.webp',
+    gallery: ['/images/fleet/forklift-25-ton.webp'],
     availability_status: 'Available',
     published: true,
     created_at: nowIso
   },
   {
     id: 'mach-7',
-    name_en: 'Mobile Crane Up to 10 Ton',
-    name_ar: 'رافعة متنقلة حتى 10 طن',
-    slug: 'crane-up-to-10-ton',
+    name_en: 'Truck-Mounted Crane (2–10 Ton)',
+    name_ar: 'ونش كرين محمل على شاحنة (2–10 طن)',
+    slug: 'truck-mounted-crane-2-to-10-ton',
     category: 'cranes',
-    capacity: 'Up to 10 Ton',
-    model: 'Hydraulic Compact Mobile Crane',
-    description_en: 'Certified compact hydraulic mobile crane up to 10-ton capacity for steel erection, machinery shifting, and site lifting with licensed operators.',
-    description_ar: 'رافعة متنقلة هيدروليكية معتمدة بسعة تصل إلى 10 طن لتركيب الهياكل ورفع الآلات ومواقع العمل مع مشغلين مرخصين.',
+    capacity: '2T – 10T',
+    model: 'Hiab & Hydraulic Knuckle Boom',
+    description_en: 'Truck-mounted Hiab pickup crane (2 to 10 ton capacity) for site lifting, machinery shifting, container loading, and point-to-point transport across Dubai & UAE.',
+    description_ar: 'ونش كرين هياب محمل على شاحنة بقدرة من 2 إلى 10 طن لأعمال الرفع والتحميل ونقل المعدات في دبي وجميع الإمارات.',
     specifications: {
-      capacityRange: 'Up to 10 Ton',
-      safetySystem: 'Calibrated LMI Computer',
-      certification: 'Third-Party UAE Certified',
-      support: '24/7 Rigging & Operators'
+      capacityRange: '2 Ton – 10 Ton',
+      boomType: 'Hydraulic Knuckle Boom',
+      coverage: 'Dubai, Sharjah, Ajman & Abu Dhabi',
+      support: '24/7 Dispatch with Operator'
     },
-    main_image: '/images/fleet/crane.jpg',
-    gallery: ['/images/fleet/crane.jpg'],
+    main_image: '/images/fleet/truck-mounted-crane-dubai.webp',
+    gallery: ['/images/fleet/truck-mounted-crane-dubai.webp'],
     availability_status: 'Available',
     published: true,
     created_at: nowIso
@@ -250,8 +333,8 @@ const initialMachinery = [
       coverage: 'All 7 Emirates & Al Ain',
       availability: '24/7 Immediate Dispatch'
     },
-    main_image: '/images/fleet/pickup-crane.jpg',
-    gallery: ['/images/fleet/pickup-crane.jpg'],
+    main_image: '/images/fleet/pickup-crane.webp',
+    gallery: ['/images/fleet/pickup-crane.webp'],
     availability_status: 'Available',
     published: true,
     created_at: nowIso
@@ -272,8 +355,8 @@ const initialMachinery = [
       operator: 'Experienced Driver Included',
       availability: 'Daily / Weekly / Monthly'
     },
-    main_image: '/images/fleet/bobcat.jpg',
-    gallery: ['/images/fleet/bobcat.jpg'],
+    main_image: '/images/fleet/bobcat.webp',
+    gallery: ['/images/fleet/bobcat.webp'],
     availability_status: 'Available',
     published: true,
     created_at: nowIso
@@ -294,8 +377,8 @@ const initialMachinery = [
       drive: '4x4 Rough Terrain',
       attachments: 'Forks / Bucket / Man Basket'
     },
-    main_image: '/images/fleet/telehandler.jpg',
-    gallery: ['/images/fleet/telehandler.jpg'],
+    main_image: '/images/fleet/telehandler.webp',
+    gallery: ['/images/fleet/telehandler.webp'],
     availability_status: 'Available',
     published: true,
     created_at: nowIso
@@ -316,8 +399,8 @@ const initialMachinery = [
       safety: 'Certified Harness Points',
       availability: 'UAE-Wide Delivery'
     },
-    main_image: '/images/fleet/boomlift.jpg',
-    gallery: ['/images/fleet/boomlift.jpg'],
+    main_image: '/images/fleet/boomlift.webp',
+    gallery: ['/images/fleet/boomlift.webp'],
     availability_status: 'Available',
     published: true,
     created_at: nowIso
@@ -338,8 +421,8 @@ const initialMachinery = [
       operator: 'Certified Operator Included',
       availability: '24/7 Ready'
     },
-    main_image: '/images/fleet/boomloader.jpg',
-    gallery: ['/images/fleet/boomloader.jpg'],
+    main_image: '/images/fleet/boomloader.webp',
+    gallery: ['/images/fleet/boomloader.webp'],
     availability_status: 'Available',
     published: true,
     created_at: nowIso
@@ -360,8 +443,8 @@ const initialMachinery = [
       power: 'Electric / Diesel',
       availability: 'Same-Day Dispatch'
     },
-    main_image: '/images/fleet/manlift.jpg',
-    gallery: ['/images/fleet/manlift.jpg'],
+    main_image: '/images/fleet/manlift.webp',
+    gallery: ['/images/fleet/manlift.webp'],
     availability_status: 'Available',
     published: true,
     created_at: nowIso
@@ -382,8 +465,8 @@ const initialMachinery = [
       operator: 'Skilled Operator Included',
       availability: '24/7 Contract Hire'
     },
-    main_image: '/images/fleet/shovel.jpg',
-    gallery: ['/images/fleet/shovel.jpg'],
+    main_image: '/images/fleet/shovel.webp',
+    gallery: ['/images/fleet/shovel.webp'],
     availability_status: 'Available',
     published: true,
     created_at: nowIso
@@ -404,8 +487,8 @@ const initialMachinery = [
       operator: 'Experienced Driver Available',
       availability: 'All UAE Emirates'
     },
-    main_image: '/images/fleet/jcb.jpg',
-    gallery: ['/images/fleet/jcb.jpg'],
+    main_image: '/images/fleet/jcb.webp',
+    gallery: ['/images/fleet/jcb.webp'],
     availability_status: 'Available',
     published: true,
     created_at: nowIso
@@ -426,8 +509,8 @@ const initialMachinery = [
       permits: 'RTA / DOT Compliant',
       availability: '24/7 UAE-Wide'
     },
-    main_image: '/images/fleet/lowbed.jpg',
-    gallery: ['/images/fleet/lowbed.jpg'],
+    main_image: '/images/fleet/lowbed.webp',
+    gallery: ['/images/fleet/lowbed.webp'],
     availability_status: 'Available',
     published: true,
     created_at: nowIso
@@ -448,8 +531,8 @@ const initialMachinery = [
       coverage: 'Dubai, Abu Dhabi & All Emirates',
       availability: 'Per Trip or Monthly'
     },
-    main_image: '/images/fleet/trailer.jpg',
-    gallery: ['/images/fleet/trailer.jpg'],
+    main_image: '/images/fleet/trailer.webp',
+    gallery: ['/images/fleet/trailer.webp'],
     availability_status: 'Available',
     published: true,
     created_at: nowIso
@@ -470,8 +553,8 @@ const initialMachinery = [
       dispatch: '24/7 Express Pickup',
       location: 'Al Qusais Dubai & UAE-Wide'
     },
-    main_image: '/images/fleet/pickup.jpg',
-    gallery: ['/images/fleet/pickup.jpg'],
+    main_image: '/images/fleet/pickup.webp',
+    gallery: ['/images/fleet/pickup.webp'],
     availability_status: 'Available',
     published: true,
     created_at: nowIso
@@ -492,8 +575,8 @@ const initialMachinery = [
       responseTime: 'Fast UAE Breakdown Dispatch',
       availability: '24/7 Emergency Ready'
     },
-    main_image: '/images/fleet/recovery-3-15.jpg',
-    gallery: ['/images/fleet/recovery-3-15.jpg'],
+    main_image: '/images/fleet/recovery-3-15.webp',
+    gallery: ['/images/fleet/recovery-3-15.webp'],
     availability_status: 'Available',
     published: true,
     created_at: nowIso
@@ -514,8 +597,8 @@ const initialMachinery = [
       base: 'Al Qusais Industrial Area 4, Dubai',
       hotline: '+971 55 174 4230'
     },
-    main_image: '/images/fleet/recovery-service.jpg',
-    gallery: ['/images/fleet/recovery-service.jpg'],
+    main_image: '/images/fleet/recovery-service.webp',
+    gallery: ['/images/fleet/recovery-service.webp'],
     availability_status: 'Available',
     published: true,
     created_at: nowIso
@@ -560,25 +643,90 @@ const initialInquiries = [
   }
 ];
 
+const DEFAULT_SITE_SETTINGS = {
+  address_en: 'Al Qusais Industrial Area 4, Dubai, United Arab Emirates',
+  address_ar: 'منطقة القصيص الصناعية 4، دبي، الإمارات العربية المتحدة',
+  phone: '+971 55 174 4230',
+  whatsapp: '+971 55 174 4230',
+  email: 'info@nimrayousaftransport.com',
+  whatsapp_label_en: 'WhatsApp 24/7 Dispatch',
+  whatsapp_label_ar: 'واتساب 24/7',
+  hours_en: 'Open 24/7',
+  hours_ar: 'متاح 24/7'
+};
+
 // --- Input sanitization helpers (prevent NoSQL operator injection & unsafe URLs) ---
 function cleanStr(val: unknown, maxLen = 500): string {
   if (typeof val !== 'string') return '';
   return val.trim().slice(0, maxLen);
 }
 
+const AVAILABLE_FLEET_WEBP = (() => {
+  try {
+    const fleetDir = path.join(__dirname, 'public', 'images', 'fleet');
+    if (!fs.existsSync(fleetDir)) return new Set<string>();
+    return new Set(fs.readdirSync(fleetDir).filter((f) => f.toLowerCase().endsWith('.webp')));
+  } catch {
+    return new Set<string>();
+  }
+})();
+
+function preferWebpAsset(url: string): string {
+  const m = /^(\/images\/fleet\/)([^/?#]+)\.jpe?g$/i.exec(url);
+  if (m) {
+    const webpFile = `${m[2]}.webp`;
+    if (AVAILABLE_FLEET_WEBP.has(webpFile)) {
+      return `${m[1]}${webpFile}`;
+    }
+  }
+  return url;
+}
+
+function normalizeMachineryImages<T extends Record<string, any> | null>(item: T): T {
+  if (!item) return item;
+  const next: Record<string, any> = { ...item };
+  if (typeof next.main_image === 'string') {
+    next.main_image = preferWebpAsset(next.main_image);
+  }
+  if (Array.isArray(next.gallery)) {
+    next.gallery = next.gallery.map((g: unknown) => (typeof g === 'string' ? preferWebpAsset(g) : g));
+  }
+  return next as T;
+}
+
 function cleanImageUrl(val: unknown): string {
   const s = cleanStr(val, 500);
-  if (!s) return '/images/fleet/forklift.jpg';
-  if (s.startsWith('/') && !s.startsWith('//')) return s;
+  if (!s) return '/images/fleet/forklift.webp';
+  if (s.startsWith('/') && !s.startsWith('//')) return preferWebpAsset(s);
   try {
     const parsed = new URL(s);
     if (parsed.protocol === 'https:' || parsed.protocol === 'http:') return parsed.toString();
   } catch {
     // ignore invalid URL
   }
-  return '/images/fleet/forklift.jpg';
+  return '/images/fleet/forklift.webp';
 }
 
+function cleanPathname(val: unknown): string {
+  const s = cleanStr(val, 220);
+  if (!s || !s.startsWith('/') || s.startsWith('//')) return '/';
+  return s.split('?')[0] || '/';
+}
+
+function boundMetric(val: unknown, min: number, max: number, decimals = 0): number | null {
+  if (typeof val !== 'number' || !Number.isFinite(val)) return null;
+  if (val < min || val > max) return null;
+  const factor = Math.pow(10, decimals);
+  return Math.round(val * factor) / factor;
+}
+
+const ALLOWED_ANALYTICS_EVENTS = new Set([
+  'page_view',
+  'phone_click',
+  'whatsapp_click',
+  'quote_form_submit'
+]);
+const ALLOWED_DEVICES = new Set(['mobile', 'tablet', 'desktop']);
 const ALLOWED_CATEGORIES = new Set(['forklifts', 'cranes', 'earthmoving', 'transport']);
 const ALLOWED_BOOKING_STATUSES = new Set([
   'New Request',
@@ -654,6 +802,9 @@ function readJsonDb() {
       machinery: initialMachinery,
       bookings: initialBookings,
       inquiries: initialInquiries,
+      siteSettings: { ...DEFAULT_SITE_SETTINGS },
+      analyticsEvents: [],
+      speedMetrics: [],
       adminCredentials: null
     };
     fs.writeFileSync(DB_FILE, JSON.stringify(seed, null, 2), 'utf-8');
@@ -665,6 +816,9 @@ function readJsonDb() {
       machinery: initialMachinery,
       bookings: initialBookings,
       inquiries: initialInquiries,
+      siteSettings: { ...DEFAULT_SITE_SETTINGS },
+      analyticsEvents: [],
+      speedMetrics: [],
       adminCredentials: null
     };
   }
@@ -699,6 +853,11 @@ async function initDatabase() {
   await mongoDb.collection('chat_sessions').createIndex({ last_message_at: -1 });
   await mongoDb.collection('chat_messages').createIndex({ id: 1 }, { unique: true });
   await mongoDb.collection('chat_messages').createIndex({ session_id: 1, created_at: 1 });
+  await mongoDb.collection('site_settings').createIndex({ key: 1 }, { unique: true });
+  await mongoDb.collection('analytics_events').createIndex({ created_at: -1 });
+  await mongoDb.collection('analytics_events').createIndex({ event: 1, path: 1 });
+  await mongoDb.collection('speed_metrics').createIndex({ created_at: -1 });
+  await mongoDb.collection('speed_metrics').createIndex({ path: 1 });
 
   const machCount = await mongoDb.collection('machinery').countDocuments();
   if (machCount === 0) {
@@ -712,6 +871,14 @@ async function initDatabase() {
   const inqCount = await mongoDb.collection('inquiries').countDocuments();
   if (inqCount === 0) {
     await mongoDb.collection('inquiries').insertMany(initialInquiries);
+  }
+  const settingsDoc = await mongoDb.collection('site_settings').findOne({ key: 'primary' });
+  if (!settingsDoc) {
+    await mongoDb.collection('site_settings').insertOne({
+      key: 'primary',
+      ...DEFAULT_SITE_SETTINGS,
+      updated_at: new Date().toISOString()
+    });
   }
 
   console.log(`Connected securely to MongoDB database: ${dbName}`);
@@ -745,17 +912,19 @@ const store = {
           (m.capacity || '').toLowerCase().includes(q)
       );
     }
-    return items;
+    return items.map((m) => normalizeMachineryImages(m));
   },
 
   async getMachineryById(idOrSlug: string) {
     if (mongoDb) {
-      return mongoDb
+      const doc = await mongoDb
         .collection('machinery')
         .findOne({ $or: [{ id: idOrSlug }, { slug: idOrSlug }] }, { projection: { _id: 0 } });
+      return normalizeMachineryImages(doc);
     }
     const db = readJsonDb();
-    return (db.machinery || []).find((m: any) => m.id === idOrSlug || m.slug === idOrSlug) || null;
+    const found = (db.machinery || []).find((m: any) => m.id === idOrSlug || m.slug === idOrSlug) || null;
+    return normalizeMachineryImages(found);
   },
 
   async createMachinery(item: any) {
@@ -835,6 +1004,19 @@ const store = {
     return db.bookings[idx];
   },
 
+  async deleteBooking(id: string): Promise<boolean> {
+    if (mongoDb) {
+      const result = await mongoDb.collection('bookings').deleteOne({ id });
+      return result.deletedCount > 0;
+    }
+    const db = readJsonDb();
+    const before = (db.bookings || []).length;
+    db.bookings = (db.bookings || []).filter((b: any) => b.id !== id);
+    if (db.bookings.length === before) return false;
+    writeJsonDb(db);
+    return true;
+  },
+
   async getInquiries() {
     if (mongoDb) {
       return mongoDb.collection('inquiries').find({}, { projection: { _id: 0 } }).sort({ created_at: -1 }).toArray();
@@ -851,6 +1033,19 @@ const store = {
     db.inquiries.unshift(inquiry);
     writeJsonDb(db);
     return inquiry;
+  },
+
+  async deleteInquiry(id: string): Promise<boolean> {
+    if (mongoDb) {
+      const result = await mongoDb.collection('inquiries').deleteOne({ id });
+      return result.deletedCount > 0;
+    }
+    const db = readJsonDb();
+    const before = (db.inquiries || []).length;
+    db.inquiries = (db.inquiries || []).filter((inq: any) => inq.id !== id);
+    if (db.inquiries.length === before) return false;
+    writeJsonDb(db);
+    return true;
   },
 
   async getAdminCreds(): Promise<{ username: string; hash: string; salt: string } | null> {
@@ -959,11 +1154,169 @@ const store = {
     return (db.chatMessages || [])
       .filter((m: any) => m.session_id === sessionId)
       .sort((a: any, b: any) => (a.created_at || '').localeCompare(b.created_at || ''));
+  },
+
+  async deleteChatSession(sessionId: string): Promise<boolean> {
+    if (mongoDb) {
+      const result = await mongoDb.collection('chat_sessions').deleteOne({ id: sessionId });
+      await mongoDb.collection('chat_messages').deleteMany({ session_id: sessionId });
+      return result.deletedCount > 0;
+    }
+    const db = readJsonDb();
+    const before = (db.chatSessions || []).length;
+    db.chatSessions = (db.chatSessions || []).filter((s: any) => s.id !== sessionId);
+    db.chatMessages = (db.chatMessages || []).filter((m: any) => m.session_id !== sessionId);
+    if (db.chatSessions.length === before) return false;
+    writeJsonDb(db);
+    return true;
+  },
+
+  async getSiteSettings() {
+    if (mongoDb) {
+      const doc = await mongoDb
+        .collection('site_settings')
+        .findOne({ key: 'primary' }, { projection: { _id: 0, key: 0 } });
+      return { ...DEFAULT_SITE_SETTINGS, ...(doc || {}) };
+    }
+    const db = readJsonDb();
+    return { ...DEFAULT_SITE_SETTINGS, ...(db.siteSettings || {}) };
+  },
+
+  async updateSiteSettings(updates: Record<string, string>) {
+    const current = await store.getSiteSettings();
+    const merged = {
+      ...DEFAULT_SITE_SETTINGS,
+      ...current,
+      ...updates,
+      updated_at: new Date().toISOString()
+    };
+    if (mongoDb) {
+      await mongoDb
+        .collection('site_settings')
+        .updateOne({ key: 'primary' }, { $set: { key: 'primary', ...merged } }, { upsert: true });
+      return merged;
+    }
+    const db = readJsonDb();
+    db.siteSettings = merged;
+    writeJsonDb(db);
+    return merged;
+  },
+
+  async recordAnalyticsEvent(evt: any) {
+    if (mongoDb) {
+      await mongoDb.collection('analytics_events').insertOne({ ...evt });
+      return evt;
+    }
+    const db = readJsonDb();
+    if (!Array.isArray(db.analyticsEvents)) db.analyticsEvents = [];
+    db.analyticsEvents.unshift(evt);
+    if (db.analyticsEvents.length > 2000) {
+      db.analyticsEvents = db.analyticsEvents.slice(0, 2000);
+    }
+    writeJsonDb(db);
+    return evt;
+  },
+
+  async recordSpeedMetric(metric: any) {
+    if (mongoDb) {
+      await mongoDb.collection('speed_metrics').insertOne({ ...metric });
+      return metric;
+    }
+    const db = readJsonDb();
+    if (!Array.isArray(db.speedMetrics)) db.speedMetrics = [];
+    db.speedMetrics.unshift(metric);
+    if (db.speedMetrics.length > 1000) {
+      db.speedMetrics = db.speedMetrics.slice(0, 1000);
+    }
+    writeJsonDb(db);
+    return metric;
+  },
+
+  async getAnalyticsData(sinceIso: string) {
+    if (mongoDb) {
+      const [events, speedMetrics] = await Promise.all([
+        mongoDb
+          .collection('analytics_events')
+          .find({ created_at: { $gte: sinceIso } }, { projection: { _id: 0 } })
+          .sort({ created_at: -1 })
+          .limit(5000)
+          .toArray(),
+        mongoDb
+          .collection('speed_metrics')
+          .find({ created_at: { $gte: sinceIso } }, { projection: { _id: 0 } })
+          .sort({ created_at: -1 })
+          .limit(2000)
+          .toArray()
+      ]);
+      return { events, speedMetrics };
+    }
+    const db = readJsonDb();
+    const events = (db.analyticsEvents || []).filter((e: any) => (e.created_at || '') >= sinceIso);
+    const speedMetrics = (db.speedMetrics || []).filter((m: any) => (m.created_at || '') >= sinceIso);
+    return { events, speedMetrics };
   }
 };
 
 let io: SocketIOServer | null = null;
 const activeVisitorSockets = new Map<string, number>();
+const activeTelemetrySockets = new Map<
+  string,
+  { sessionId: string; path: string; lang: 'en' | 'ar'; connectedAt: string }
+>();
+
+function getRealtimePresenceSnapshot() {
+  const uniqueSessions = new Set<string>();
+  const pageCounts = new Map<string, number>();
+  for (const info of activeTelemetrySockets.values()) {
+    uniqueSessions.add(info.sessionId);
+    pageCounts.set(info.path, (pageCounts.get(info.path) || 0) + 1);
+  }
+  const activePages = Array.from(pageCounts.entries())
+    .map(([routePath, count]) => ({ path: routePath, count }))
+    .sort((a, b) => b.count - a.count)
+    .slice(0, 10);
+
+  return {
+    activeVisitors: uniqueSessions.size,
+    activePages
+  };
+}
+
+function scoreLinear(val: number | null, good: number, poor: number): number | null {
+  if (val === null) return null;
+  if (val <= good) return 100;
+  if (val >= poor) return 0;
+  return Math.round(100 * (1 - (val - good) / (poor - good)));
+}
+
+function computeSpeedScore(sample: {
+  lcp_ms?: number | null;
+  inp_ms?: number | null;
+  cls?: number | null;
+  fcp_ms?: number | null;
+  ttfb_ms?: number | null;
+}): number | null {
+  const weighted: Array<{ score: number; weight: number }> = [];
+  const lcpScore = scoreLinear(sample.lcp_ms ?? null, 2500, 4000);
+  if (lcpScore !== null) weighted.push({ score: lcpScore, weight: 0.3 });
+
+  const inpScore = scoreLinear(sample.inp_ms ?? null, 200, 500);
+  if (inpScore !== null) weighted.push({ score: inpScore, weight: 0.25 });
+
+  const clsScore = scoreLinear(sample.cls ?? null, 0.1, 0.25);
+  if (clsScore !== null) weighted.push({ score: clsScore, weight: 0.2 });
+
+  const fcpScore = scoreLinear(sample.fcp_ms ?? null, 1800, 3000);
+  if (fcpScore !== null) weighted.push({ score: fcpScore, weight: 0.15 });
+
+  const ttfbScore = scoreLinear(sample.ttfb_ms ?? null, 800, 1800);
+  if (ttfbScore !== null) weighted.push({ score: ttfbScore, weight: 0.1 });
+
+  if (weighted.length === 0) return null;
+  const totalWeight = weighted.reduce((acc, w) => acc + w.weight, 0);
+  const sum = weighted.reduce((acc, w) => acc + w.score * w.weight, 0);
+  return Math.round(sum / totalWeight);
+}
 
 function getOnlineSessionIds(): string[] {
   return Array.from(activeVisitorSockets.entries())
@@ -1038,6 +1391,92 @@ app.get('/api/health', async (req, res) => {
     database: mongoDb ? 'mongodb' : 'local',
     time: new Date().toISOString()
   });
+});
+
+app.get('/api/settings', async (req, res) => {
+  try {
+    const settings = await store.getSiteSettings();
+    res.json(settings);
+  } catch (err) {
+    console.error('Error loading site settings:', err);
+    res.status(500).json({ error: 'Unable to fetch site settings.' });
+  }
+});
+
+app.post('/api/analytics/collect', async (req, res) => {
+  try {
+    const kind = cleanStr(req.body?.kind, 20);
+    const sessionId = cleanStr(req.body?.sessionId, 80) || 'anon';
+    const routePath = cleanPathname(req.body?.path);
+    const lang: 'en' | 'ar' = req.body?.lang === 'ar' || routePath.startsWith('/ar') ? 'ar' : 'en';
+    const rawDevice = cleanStr(req.body?.device, 20);
+    const device = ALLOWED_DEVICES.has(rawDevice) ? rawDevice : 'desktop';
+    const now = new Date().toISOString();
+
+    if (kind === 'event') {
+      const event = cleanStr(req.body?.event, 40);
+      if (!ALLOWED_ANALYTICS_EVENTS.has(event)) {
+        return res.status(400).json({ error: 'Invalid analytics event.' });
+      }
+      const record = {
+        id: `evt-${Date.now()}-${crypto.randomBytes(3).toString('hex')}`,
+        event,
+        session_id: sessionId,
+        path: routePath,
+        lang,
+        device,
+        referrer: cleanStr(req.body?.referrer, 200),
+        location_label: cleanStr(req.body?.meta?.location, 80),
+        created_at: now
+      };
+      await store.recordAnalyticsEvent(record);
+      if (io) {
+        io.to('admin-room').emit('analytics:event', record);
+      }
+      return res.status(201).json({ success: true });
+    }
+
+    if (kind === 'speed') {
+      const m = req.body?.metrics || {};
+      const lcp_ms = boundMetric(m.lcpMs, 0, 120000, 0);
+      const cls = boundMetric(m.cls, 0, 50, 4);
+      const inp_ms = boundMetric(m.inpMs, 0, 120000, 0);
+      const fcp_ms = boundMetric(m.fcpMs, 0, 120000, 0);
+      const ttfb_ms = boundMetric(m.ttfbMs, 0, 120000, 0);
+      const dom_load_ms = boundMetric(m.domLoadMs, 0, 120000, 0);
+
+      if (lcp_ms === null && fcp_ms === null && ttfb_ms === null && cls === null && inp_ms === null) {
+        return res.status(400).json({ error: 'No valid speed metrics supplied.' });
+      }
+
+      const score = computeSpeedScore({ lcp_ms, inp_ms, cls, fcp_ms, ttfb_ms });
+      const record = {
+        id: `spd-${Date.now()}-${crypto.randomBytes(3).toString('hex')}`,
+        session_id: sessionId,
+        path: routePath,
+        lang,
+        device,
+        lcp_ms,
+        cls,
+        inp_ms,
+        fcp_ms,
+        ttfb_ms,
+        dom_load_ms,
+        score,
+        created_at: now
+      };
+      await store.recordSpeedMetric(record);
+      if (io) {
+        io.to('admin-room').emit('speed:metric', record);
+      }
+      return res.status(201).json({ success: true });
+    }
+
+    return res.status(400).json({ error: 'Invalid telemetry kind.' });
+  } catch (err) {
+    console.error('Error collecting telemetry:', err);
+    res.status(500).json({ error: 'Unable to record telemetry.' });
+  }
 });
 
 app.get('/api/machinery', async (req, res) => {
@@ -1205,13 +1644,14 @@ app.post('/api/chat/start', writeLimiter, async (req, res) => {
 
     await store.createChatSession(newSession);
 
+    const currentSettings = await store.getSiteSettings();
     const messages: any[] = [];
     const welcomeMsg = {
       id: `msg-${Date.now()}-sys`,
       session_id: sessionId,
       sender_role: 'admin',
       sender_name: 'FORKLIFT — Nimra Yousif Dispatch',
-      text: `Marhaba ${visitor_name}! Our Al Qusais Dubai dispatch team has received your live inquiry and will reply here shortly. Urgent hotline: +971 55 174 4230.`,
+      text: `Marhaba ${visitor_name}! Our Al Qusais Dubai dispatch team has received your live inquiry and will reply here shortly. Urgent hotline: ${currentSettings.phone}.`,
       created_at: now
     };
     await store.addChatMessage(welcomeMsg);
@@ -1397,9 +1837,244 @@ app.put('/api/bookings/:id', requireAdmin, async (req, res) => {
   }
 });
 
+app.delete('/api/bookings/:id', requireAdmin, async (req, res) => {
+  try {
+    const id = cleanStr(req.params.id, 100);
+    if (!id) return res.status(400).json({ error: 'Invalid booking ID.' });
+    const deleted = await store.deleteBooking(id);
+    if (!deleted) return res.status(404).json({ error: 'Booking not found' });
+    if (io) {
+      io.to('admin-room').emit('booking:deleted', { id });
+    }
+    res.json({ success: true, id });
+  } catch (err) {
+    console.error('Error deleting booking:', err);
+    res.status(500).json({ error: 'Unable to delete booking.' });
+  }
+});
+
 app.get('/api/inquiries', requireAdmin, async (req, res) => {
   const inquiries = await store.getInquiries();
   res.json(inquiries);
+});
+
+app.delete('/api/inquiries/:id', requireAdmin, async (req, res) => {
+  try {
+    const id = cleanStr(req.params.id, 100);
+    if (!id) return res.status(400).json({ error: 'Invalid inquiry ID.' });
+    const deleted = await store.deleteInquiry(id);
+    if (!deleted) return res.status(404).json({ error: 'Inquiry not found' });
+    if (io) {
+      io.to('admin-room').emit('inquiry:deleted', { id });
+    }
+    res.json({ success: true, id });
+  } catch (err) {
+    console.error('Error deleting inquiry:', err);
+    res.status(500).json({ error: 'Unable to delete inquiry.' });
+  }
+});
+
+app.put('/api/admin/settings', requireAdmin, async (req, res) => {
+  try {
+    const updates: Record<string, string> = {};
+    const fields: Array<[string, number]> = [
+      ['address_en', 240],
+      ['address_ar', 240],
+      ['phone', 40],
+      ['whatsapp', 40],
+      ['email', 140],
+      ['whatsapp_label_en', 80],
+      ['whatsapp_label_ar', 80],
+      ['hours_en', 80],
+      ['hours_ar', 80]
+    ];
+
+    for (const [key, maxLen] of fields) {
+      if (typeof req.body?.[key] === 'string') {
+        const val = cleanStr(req.body[key], maxLen);
+        if (!val) {
+          return res.status(400).json({ error: `${key} cannot be empty.` });
+        }
+        if (key === 'email' && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(val)) {
+          return res.status(400).json({ error: 'Invalid email address format.' });
+        }
+        updates[key] = val;
+      }
+    }
+
+    if (Object.keys(updates).length === 0) {
+      return res.status(400).json({ error: 'No valid settings fields provided.' });
+    }
+
+    const saved = await store.updateSiteSettings(updates);
+    if (io) {
+      io.emit('settings:updated', saved);
+    }
+    res.json({ success: true, settings: saved });
+  } catch (err) {
+    console.error('Error updating site settings:', err);
+    res.status(500).json({ error: 'Unable to save site settings.' });
+  }
+});
+
+app.get('/api/admin/analytics', requireAdmin, async (req, res) => {
+  try {
+    const rawDays = Number(req.query.days);
+    const days = Number.isFinite(rawDays) ? Math.min(90, Math.max(1, Math.round(rawDays))) : 30;
+    const sinceIso = new Date(Date.now() - days * 86400000).toISOString();
+    const todayPrefix = new Date().toISOString().slice(0, 10);
+
+    const { events, speedMetrics } = await store.getAnalyticsData(sinceIso);
+
+    const pageViews = events.filter((e: any) => e.event === 'page_view');
+    const uniqueSessions = new Set(events.map((e: any) => e.session_id).filter(Boolean)).size;
+    const todayPageViews = pageViews.filter((e: any) => String(e.created_at || '').startsWith(todayPrefix)).length;
+
+    const conversions = {
+      phoneClicks: events.filter((e: any) => e.event === 'phone_click').length,
+      whatsappClicks: events.filter((e: any) => e.event === 'whatsapp_click').length,
+      quoteSubmits: events.filter((e: any) => e.event === 'quote_form_submit').length
+    };
+
+    const pageCountMap = new Map<string, number>();
+    const devices = { mobile: 0, tablet: 0, desktop: 0 };
+    const languages = { en: 0, ar: 0 };
+    const dailyMap = new Map<string, number>();
+
+    for (const evt of pageViews) {
+      const p = evt.path || '/';
+      pageCountMap.set(p, (pageCountMap.get(p) || 0) + 1);
+      if (evt.device === 'mobile' || evt.device === 'tablet' || evt.device === 'desktop') {
+        devices[evt.device as keyof typeof devices] += 1;
+      }
+      if (evt.lang === 'ar') languages.ar += 1;
+      else languages.en += 1;
+
+      const dayKey = String(evt.created_at || '').slice(0, 10);
+      if (dayKey) dailyMap.set(dayKey, (dailyMap.get(dayKey) || 0) + 1);
+    }
+
+    const topPages = Array.from(pageCountMap.entries())
+      .map(([routePath, views]) => ({ path: routePath, views }))
+      .sort((a, b) => b.views - a.views)
+      .slice(0, 12);
+
+    const dailySeries = Array.from(dailyMap.entries())
+      .map(([date, views]) => ({ date, views }))
+      .sort((a, b) => a.date.localeCompare(b.date));
+
+    const avgOf = (vals: number[]) =>
+      vals.length ? Math.round((vals.reduce((s, v) => s + v, 0) / vals.length) * 100) / 100 : null;
+    const avgFloat = (vals: number[]) =>
+      vals.length ? Math.round((vals.reduce((s, v) => s + v, 0) / vals.length) * 10000) / 10000 : null;
+    const p75Of = (vals: number[]) => {
+      if (!vals.length) return null;
+      const sorted = [...vals].sort((a, b) => a - b);
+      const idx = Math.min(sorted.length - 1, Math.floor(sorted.length * 0.75));
+      return sorted[idx];
+    };
+
+    const numList = (field: string): number[] =>
+      speedMetrics.map((m: any) => m[field]).filter((v: any): v is number => typeof v === 'number' && Number.isFinite(v));
+
+    const lcpVals = numList('lcp_ms');
+    const clsVals = numList('cls');
+    const inpVals = numList('inp_ms');
+    const fcpVals = numList('fcp_ms');
+    const ttfbVals = numList('ttfb_ms');
+    const domVals = numList('dom_load_ms');
+    const scoreVals = numList('score');
+
+    const averages = {
+      lcpMs: avgOf(lcpVals),
+      cls: avgFloat(clsVals),
+      inpMs: avgOf(inpVals),
+      fcpMs: avgOf(fcpVals),
+      ttfbMs: avgOf(ttfbVals),
+      domLoadMs: avgOf(domVals)
+    };
+
+    const p75 = {
+      lcpMs: p75Of(lcpVals),
+      cls: p75Of(clsVals),
+      inpMs: p75Of(inpVals),
+      fcpMs: p75Of(fcpVals),
+      ttfbMs: p75Of(ttfbVals)
+    };
+
+    const performanceScore =
+      scoreVals.length > 0
+        ? Math.round(scoreVals.reduce((s: number, v: number) => s + v, 0) / scoreVals.length)
+        : computeSpeedScore({
+            lcp_ms: averages.lcpMs,
+            inp_ms: averages.inpMs,
+            cls: averages.cls,
+            fcp_ms: averages.fcpMs,
+            ttfb_ms: averages.ttfbMs
+          });
+
+    const status =
+      performanceScore === null
+        ? 'no-data'
+        : performanceScore >= 90
+          ? 'good'
+          : performanceScore >= 50
+            ? 'needs-improvement'
+            : 'poor';
+
+    const routeSpeedBuckets = new Map<string, any[]>();
+    for (const s of speedMetrics) {
+      const p = s.path || '/';
+      if (!routeSpeedBuckets.has(p)) routeSpeedBuckets.set(p, []);
+      routeSpeedBuckets.get(p)!.push(s);
+    }
+
+    const byRoute = Array.from(routeSpeedBuckets.entries())
+      .map(([routePath, list]) => {
+        const pick = (k: string) => list.map((x) => x[k]).filter((v): v is number => typeof v === 'number');
+        return {
+          path: routePath,
+          samples: list.length,
+          avgLcpMs: avgOf(pick('lcp_ms')),
+          avgCls: avgFloat(pick('cls')),
+          avgInpMs: avgOf(pick('inp_ms')),
+          avgTtfbMs: avgOf(pick('ttfb_ms')),
+          score: avgOf(pick('score'))
+        };
+      })
+      .sort((a, b) => b.samples - a.samples)
+      .slice(0, 12);
+
+    res.json({
+      days,
+      realtime: {
+        ...getRealtimePresenceSnapshot(),
+        recentEvents: events.slice(0, 25)
+      },
+      traffic: {
+        totalPageViews: pageViews.length,
+        todayPageViews,
+        uniqueSessions,
+        conversions,
+        topPages,
+        devices,
+        languages,
+        dailySeries
+      },
+      speedInsights: {
+        performanceScore,
+        status,
+        sampleCount: speedMetrics.length,
+        averages,
+        p75,
+        byRoute,
+        recentSamples: speedMetrics.slice(0, 15)
+      }
+    });
+  } catch (err) {
+    console.error('Error computing admin analytics:', err);
+    res.status(500).json({ error: 'Unable to compute analytics & speed insights.' });
+  }
 });
 
 app.get('/api/admin/stats', requireAdmin, async (req, res) => {
@@ -1522,6 +2197,23 @@ app.put('/api/admin/chats/:sessionId/status', requireAdmin, async (req, res) => 
   }
 });
 
+app.delete('/api/admin/chats/:sessionId', requireAdmin, async (req, res) => {
+  try {
+    const sessionId = cleanStr(req.params.sessionId, 100);
+    if (!sessionId) return res.status(400).json({ error: 'Invalid session ID.' });
+    const deleted = await store.deleteChatSession(sessionId);
+    if (!deleted) return res.status(404).json({ error: 'Chat session not found.' });
+    if (io) {
+      io.to(`chat:${sessionId}`).emit('chat:deleted', { sessionId });
+      io.to('admin-room').emit('chat:deleted', { sessionId });
+    }
+    res.json({ success: true, sessionId });
+  } catch (err) {
+    console.error('Error deleting chat session:', err);
+    res.status(500).json({ error: 'Unable to delete chat session.' });
+  }
+});
+
 app.post('/api/admin/machinery', requireAdmin, async (req, res) => {
   try {
     const name_en = cleanStr(req.body?.name_en, 160);
@@ -1612,68 +2304,406 @@ app.delete('/api/admin/machinery/:id', requireAdmin, async (req, res) => {
   }
 });
 
-// Full Dynamic Sitemap XML endpoint for maximum SEO crawlability
+function escapeHtml(input: string): string {
+  return String(input || '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function escapeXml(input: string): string {
+  return String(input || '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&apos;');
+}
+
+function getCanonicalOrigin(req: express.Request): string {
+  if (process.env.CANONICAL_BASE_URL) {
+    return process.env.CANONICAL_BASE_URL.replace(/\/+$/, '');
+  }
+  const host = (req.get('host') || '').toLowerCase();
+  if (host.includes('liftfleetuae.com')) {
+    return PRIMARY_DOMAIN;
+  }
+  return PRIMARY_DOMAIN;
+}
+
+// Full Dynamic Sitemap XML endpoint with English + Arabic /ar/ URLs, hreflang="en-ae"/"ar-ae"/"x-default" + image tags
 app.get('/sitemap.xml', async (req, res) => {
-  const items = await store.getMachinery(undefined, undefined, false);
-  const protocol = req.headers['x-forwarded-proto'] || req.protocol || 'https';
-  const host = req.get('host');
-  const domain = host ? `${protocol}://${host}` : 'https://nimrayousaftransport.com';
+  try {
+    const items = await store.getMachinery(undefined, undefined, false);
+    const domain = getCanonicalOrigin(req);
 
-  const staticPages = [
-    { path: '', priority: '1.0', freq: 'daily' },
-    { path: '/about', priority: '0.85', freq: 'monthly' },
-    { path: '/services', priority: '0.9', freq: 'weekly' },
-    { path: '/forklift-rental', priority: '0.95', freq: 'weekly' },
-    { path: '/mobile-crane-rental', priority: '0.9', freq: 'weekly' },
-    { path: '/repair-services', priority: '0.9', freq: 'weekly' },
-    { path: '/used-buy-sell', priority: '0.9', freq: 'weekly' },
-    { path: '/machinery', priority: '0.95', freq: 'daily' },
-    { path: '/book', priority: '0.85', freq: 'monthly' },
-    { path: '/contact', priority: '0.85', freq: 'monthly' },
-    { path: '/faq', priority: '0.8', freq: 'monthly' },
-    { path: '/privacy', priority: '0.4', freq: 'yearly' },
-    { path: '/terms', priority: '0.4', freq: 'yearly' }
-  ];
+    const priorityMap: Record<string, { priority: string; freq: string }> = {
+      '/': { priority: '1.0', freq: 'daily' },
+      '/forklift-rental/': { priority: '0.95', freq: 'weekly' },
+      '/pickup-crane-rental/': { priority: '0.95', freq: 'weekly' },
+      '/forklift-repair-maintenance/': { priority: '0.95', freq: 'weekly' },
+      '/used-forklifts/': { priority: '0.95', freq: 'weekly' },
+      '/fleet/': { priority: '0.95', freq: 'daily' },
+      '/recovery-services/': { priority: '0.95', freq: 'weekly' },
+      '/get-a-quote/': { priority: '0.9', freq: 'monthly' },
+      '/contact/': { priority: '0.9', freq: 'monthly' },
+      '/services/': { priority: '0.85', freq: 'weekly' },
+      '/about/': { priority: '0.8', freq: 'monthly' },
+      '/faq/': { priority: '0.8', freq: 'monthly' },
+      '/privacy/': { priority: '0.4', freq: 'yearly' },
+      '/terms/': { priority: '0.4', freq: 'yearly' }
+    };
 
-  const itemUrls = items.map((m: any) => ({
-    path: `/machinery/${m.id}`,
-    priority: '0.8',
-    freq: 'weekly'
-  }));
+    const staticEntries = Object.entries(ROUTE_SEO_MAP)
+      .filter(([, meta]) => meta.indexable !== false)
+      .map(([routePath, meta]) => {
+        const cfg = priorityMap[routePath] || { priority: '0.7', freq: 'monthly' };
+        return {
+          basePath: routePath,
+          priority: cfg.priority,
+          freq: cfg.freq,
+          image: meta.image,
+          imageTitleEn: meta.titleEn,
+          imageTitleAr: meta.titleAr
+        };
+      });
 
-  const allUrls = [...staticPages, ...itemUrls];
-  const lastmod = new Date().toISOString().split('T')[0];
+    const itemEntries = items.map((m: any) => ({
+      basePath: `/fleet/${m.id}/`,
+      priority: '0.85',
+      freq: 'weekly',
+      image: m.main_image || '/images/fleet/1-to-10-ton-forklift-rental-dubai.webp',
+      imageTitleEn: `${m.name_en}${m.capacity ? ` (${m.capacity})` : ''} - ${SITE_NAME_EN}`,
+      imageTitleAr: `${m.name_ar || m.name_en}${m.capacity ? ` (${m.capacity})` : ''} - ${SITE_BRAND_AR}`
+    }));
 
-  const xml = `<?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-${allUrls
-  .map(
-    (p) => `  <url>
-    <loc>${domain}${p.path}</loc>
+    const allEntries = [...staticEntries, ...itemEntries];
+    const lastmod = new Date().toISOString().split('T')[0];
+
+    const urlBlocks = allEntries.flatMap((entry) => {
+      const enPath = toLocalizedPath(entry.basePath, 'en');
+      const arPath = toLocalizedPath(entry.basePath, 'ar');
+      const enUrl = `${domain}${enPath}`;
+      const arUrl = `${domain}${arPath}`;
+      const imgUrl = entry.image.startsWith('http') ? entry.image : `${domain}${entry.image}`;
+
+      return [
+        `  <url>
+    <loc>${escapeXml(enUrl)}</loc>
     <lastmod>${lastmod}</lastmod>
-    <changefreq>${p.freq}</changefreq>
-    <priority>${p.priority}</priority>
+    <changefreq>${entry.freq}</changefreq>
+    <priority>${entry.priority}</priority>
+    <xhtml:link rel="alternate" hreflang="en-ae" href="${escapeXml(enUrl)}" />
+    <xhtml:link rel="alternate" hreflang="ar-ae" href="${escapeXml(arUrl)}" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="${escapeXml(enUrl)}" />
+    <image:image>
+      <image:loc>${escapeXml(imgUrl)}</image:loc>
+      <image:title>${escapeXml(entry.imageTitleEn)}</image:title>
+    </image:image>
+  </url>`,
+        `  <url>
+    <loc>${escapeXml(arUrl)}</loc>
+    <lastmod>${lastmod}</lastmod>
+    <changefreq>${entry.freq}</changefreq>
+    <priority>${entry.priority}</priority>
+    <xhtml:link rel="alternate" hreflang="en-ae" href="${escapeXml(enUrl)}" />
+    <xhtml:link rel="alternate" hreflang="ar-ae" href="${escapeXml(arUrl)}" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="${escapeXml(enUrl)}" />
+    <image:image>
+      <image:loc>${escapeXml(imgUrl)}</image:loc>
+      <image:title>${escapeXml(entry.imageTitleAr)}</image:title>
+    </image:image>
   </url>`
-  )
-  .join('\n')}
+      ];
+    });
+
+    const xml = `<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
+        xmlns:xhtml="http://www.w3.org/1999/xhtml"
+        xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
+${urlBlocks.join('\n')}
 </urlset>`;
 
-  res.header('Content-Type', 'application/xml');
-  res.send(xml);
+    res.setHeader('Content-Type', 'application/xml; charset=utf-8');
+    res.setHeader('Cache-Control', 'public, max-age=3600');
+    res.send(xml);
+  } catch (err) {
+    console.error('Sitemap generation error:', err);
+    res.status(500).type('text/plain').send('Error generating sitemap');
+  }
 });
 
 // Robots.txt
 app.get('/robots.txt', (req, res) => {
-  const protocol = req.headers['x-forwarded-proto'] || req.protocol || 'https';
-  const host = req.get('host');
-  const domain = host ? `${protocol}://${host}` : 'https://nimrayousaftransport.com';
+  const domain = getCanonicalOrigin(req);
   const txt = `User-agent: *
 Allow: /
 Disallow: /admin
+Disallow: /api/
+Disallow: /booking-confirmation/
+Disallow: /ar/booking-confirmation/
+
 Sitemap: ${domain}/sitemap.xml`;
-  res.header('Content-Type', 'text/plain');
+  res.setHeader('Content-Type', 'text/plain; charset=utf-8');
+  res.setHeader('Cache-Control', 'public, max-age=3600');
   res.send(txt);
 });
+
+async function renderSeoHtml(
+  templateHtml: string,
+  req: express.Request
+): Promise<{ html?: string; status: number; redirectUrl?: string }> {
+  const rawPathname = (req.originalUrl || req.url || req.path || '/').split('?')[0];
+  const { isAr, basePath, canonicalPath } = resolveCanonicalPath(rawPathname);
+  const origin = getCanonicalOrigin(req);
+  const queryIndex = req.originalUrl.indexOf('?');
+  const querySuffix = queryIndex >= 0 ? req.originalUrl.slice(queryIndex) : '';
+
+  const isAdminRoute = basePath === '/admin/' || basePath.startsWith('/admin/');
+  const isFleetDetail = basePath.startsWith('/fleet/') && basePath !== '/fleet/';
+
+  let machineryItem: any = null;
+  let finalBasePath = basePath;
+  let finalCanonicalPath = canonicalPath;
+  let isNotFound = false;
+  let status = 200;
+
+  if (isFleetDetail) {
+    const idOrSlug = decodeURIComponent(basePath.slice('/fleet/'.length).replace(/\/+$/, ''));
+    machineryItem = await store.getMachineryById(idOrSlug);
+    if (!machineryItem || !machineryItem.published) {
+      isNotFound = true;
+      status = 404;
+    } else {
+      if (idOrSlug !== machineryItem.id) {
+        const redirectTarget = toLocalizedPath(`/fleet/${encodeURIComponent(machineryItem.id)}/`, isAr ? 'ar' : 'en');
+        return {
+          status: 301,
+          redirectUrl: `${redirectTarget}${querySuffix}`
+        };
+      }
+      finalBasePath = `/fleet/${machineryItem.id}/`;
+      finalCanonicalPath = toLocalizedPath(finalBasePath, isAr ? 'ar' : 'en');
+    }
+  } else if (!isAdminRoute && !ROUTE_SEO_MAP[basePath]) {
+    isNotFound = true;
+    status = 404;
+  }
+
+  let title: string;
+  let description: string;
+  let h1Text: string;
+  let imagePath = '/images/nimra-yousif-forklift-og.png';
+  let imageAlt = 'Nimra Yousif Forklift logo and 1–10 ton lifting equipment in Dubai, UAE';
+  let robots = 'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1';
+
+  if (isAdminRoute) {
+    title = `Admin Console | ${SITE_NAME_EN}`;
+    description = 'Authorized operations and fleet management portal.';
+    h1Text = 'Operations Admin Portal';
+    robots = 'noindex, nofollow';
+  } else if (isNotFound) {
+    title = isAr
+      ? `الصفحة غير موجودة (404) | نمرة يوسف`
+      : `Page Not Found (404) | Nimra Yousif`;
+    description = isAr
+      ? 'الصفحة المطلوبة غير موجودة. تصفح خدمات تأجير وصيانة الرافعات الشوكية في دبي والإمارات.'
+      : 'The requested page could not be found. Browse our 1–10 ton forklift rental, repair and crane services in Dubai.';
+    h1Text = isAr ? 'الصفحة غير موجودة (404)' : 'Page Not Found (404)';
+    robots = 'noindex, nofollow';
+  } else if (isFleetDetail && machineryItem) {
+    title = isAr
+      ? `${machineryItem.name_ar || machineryItem.name_en} | نمرة يوسف`
+      : `${machineryItem.name_en}${machineryItem.capacity ? ` (${machineryItem.capacity})` : ''} | Nimra Yousif`;
+    description = String(
+      (isAr ? machineryItem.description_ar || machineryItem.description_en : machineryItem.description_en) || ''
+    ).slice(0, 158);
+    h1Text = isAr ? machineryItem.name_ar || machineryItem.name_en : machineryItem.name_en;
+    imagePath = machineryItem.main_image || imagePath;
+    imageAlt = `${machineryItem.name_en} for rent in Dubai - Nimra Yousif`;
+  } else {
+    const seo = ROUTE_SEO_MAP[basePath] || ROUTE_SEO_MAP['/'];
+    title = isAr ? seo.titleAr : seo.titleEn;
+    description = isAr ? seo.descAr : seo.descEn;
+    h1Text = isAr ? seo.h1Ar : seo.h1En;
+    imagePath = seo.image;
+    imageAlt = isAr ? seo.imageAltAr : seo.imageAltEn;
+    if (seo.indexable === false) {
+      robots = 'noindex, follow';
+    }
+  }
+
+  const enUrl = `${origin}${toLocalizedPath(finalBasePath, 'en')}`;
+  const arUrl = `${origin}${toLocalizedPath(finalBasePath, 'ar')}`;
+  const canonicalUrl = `${origin}${finalCanonicalPath}`;
+  const imageUrl = imagePath.startsWith('http') ? imagePath : `${origin}${imagePath}`;
+
+  const siteSettings = await store.getSiteSettings();
+  const ssrAddress = isAr ? siteSettings.address_ar : siteSettings.address_en;
+  const ssrHours = isAr ? siteSettings.hours_ar : siteSettings.hours_en;
+  const ssrPhone = siteSettings.phone || SITE_PHONE_DISPLAY;
+  const ssrTelHref = `tel:${ssrPhone.replace(/[^\d+]/g, '') || '+971551744230'}`;
+  const ssrEmail = siteSettings.email || SITE_EMAIL;
+
+  const jsonLdScript =
+    !isNotFound && !isAdminRoute
+      ? `<script id="dynamic-route-jsonld" type="application/ld+json">\n${JSON.stringify(
+          buildStructuredDataGraph(origin, finalCanonicalPath, description, isFleetDetail ? machineryItem : null, {
+            address: ssrAddress,
+            phone: ssrPhone,
+            email: ssrEmail
+          })
+        )}\n    </script>`
+      : '';
+
+  // Semantic SSR fallback inside #root so crawlers see unique H1, description, NAP & clean links immediately
+  let publishedMachinery: any[] = [];
+  try {
+    publishedMachinery = await store.getMachinery(undefined, undefined, false);
+  } catch {
+    publishedMachinery = [];
+  }
+
+  const navLinksHtml = Object.entries(ROUTE_SEO_MAP)
+    .filter(([, meta]) => meta.indexable !== false)
+    .map(([routePath, meta]) => {
+      const targetHref = toLocalizedPath(routePath, isAr ? 'ar' : 'en');
+      return `<li><a href="${escapeHtml(targetHref)}">${escapeHtml(isAr ? meta.h1Ar : meta.h1En)}</a></li>`;
+    })
+    .join('\n          ');
+
+  const fleetLinksHtml = publishedMachinery
+    .slice(0, 24)
+    .map((m: any) => {
+      const itemHref = toLocalizedPath(`/fleet/${m.id}/`, isAr ? 'ar' : 'en');
+      return `<li><a href="${escapeHtml(itemHref)}">${escapeHtml(
+        isAr ? m.name_ar || m.name_en : m.name_en
+      )} (${escapeHtml(m.capacity || '')})</a></li>`;
+    })
+    .join('\n          ');
+
+  const ssrFallbackHtml = isAdminRoute
+    ? `<main style="max-width:760px;margin:48px auto;padding:24px;font-family:sans-serif;">
+        <h1>${escapeHtml(h1Text)}</h1>
+        <p>${escapeHtml(description)}</p>
+      </main>`
+    : `<main data-ssr-seo="true" style="max-width:1120px;margin:0 auto;padding:32px 20px;font-family:'Plus Jakarta Sans',sans-serif;color:#0f172a;">
+        <header style="border-bottom:1px solid #e2e8f0;padding-bottom:16px;margin-bottom:24px;">
+          <p style="font-weight:700;color:#b45309;margin:0 0 8px;">${escapeHtml(isAr ? SITE_BRAND_AR : SITE_NAME_EN)} — Al Qusais, Dubai</p>
+          <h1 style="font-size:2rem;line-height:1.2;margin:0 0 12px;">${escapeHtml(h1Text)}</h1>
+          <p style="color:#475569;margin:0;">${escapeHtml(description)}</p>
+        </header>
+        <section style="margin-bottom:24px;">
+          <p>${escapeHtml(ssrAddress)} · ${escapeHtml(ssrHours)} · <a href="${escapeHtml(ssrTelHref)}">${escapeHtml(ssrPhone)}</a> · <a href="mailto:${escapeHtml(ssrEmail)}">${escapeHtml(ssrEmail)}</a></p>
+        </section>
+        <nav aria-label="Main Services and Pages">
+          <ul>
+          ${navLinksHtml}
+          </ul>
+          <ul>
+          ${fleetLinksHtml}
+          </ul>
+        </nav>
+      </main>`;
+
+  let html = templateHtml;
+  html = html.replace(/<html\b[^>]*>/i, () => `<html lang="${isAr ? 'ar' : 'en'}" dir="${isAr ? 'rtl' : 'ltr'}">`);
+  html = html.replace(/<title>[\s\S]*?<\/title>/i, () => `<title>${escapeHtml(title)}</title>`);
+  html = html.replace(
+    /<meta\s+name="description"[\s\S]*?>/i,
+    () => `<meta name="description" content="${escapeHtml(description)}" />`
+  );
+  // Strip any meta keywords tag cleanly
+  html = html.replace(/<meta\s+name="keywords"[\s\S]*?>\s*/gi, '');
+  html = html.replace(/<meta\s+name="robots"[\s\S]*?>/i, () => `<meta name="robots" content="${escapeHtml(robots)}" />`);
+
+  html = html.replace(/<link\s+rel="canonical"[\s\S]*?>/i, () => `<link rel="canonical" href="${escapeHtml(canonicalUrl)}" />`);
+  html = html.replace(
+    /<link\s+rel="alternate"\s+hreflang="en(?:-ae)?"[\s\S]*?>/i,
+    () => `<link rel="alternate" hreflang="en-ae" href="${escapeHtml(enUrl)}" />`
+  );
+  html = html.replace(
+    /<link\s+rel="alternate"\s+hreflang="ar(?:-ae)?"[\s\S]*?>/i,
+    () => `<link rel="alternate" hreflang="ar-ae" href="${escapeHtml(arUrl)}" />`
+  );
+  html = html.replace(
+    /<link\s+rel="alternate"\s+hreflang="x-default"[\s\S]*?>/i,
+    () => `<link rel="alternate" hreflang="x-default" href="${escapeHtml(enUrl)}" />`
+  );
+
+  html = html.replace(
+    /<meta\s+property="og:type"[\s\S]*?>/i,
+    () => `<meta property="og:type" content="website" />`
+  );
+  html = html.replace(
+    /<meta\s+property="og:site_name"[\s\S]*?>/i,
+    () => `<meta property="og:site_name" content="${escapeHtml(isAr ? SITE_BRAND_AR : SITE_NAME_EN)}" />`
+  );
+  html = html.replace(
+    /<meta\s+property="og:title"[\s\S]*?>/i,
+    () => `<meta property="og:title" content="${escapeHtml(title)}" />`
+  );
+  html = html.replace(
+    /<meta\s+property="og:description"[\s\S]*?>/i,
+    () => `<meta property="og:description" content="${escapeHtml(description)}" />`
+  );
+  html = html.replace(
+    /<meta\s+property="og:url"[\s\S]*?>/i,
+    () => `<meta property="og:url" content="${escapeHtml(canonicalUrl)}" />`
+  );
+  const ogMime = imageUrl.toLowerCase().endsWith('.png')
+    ? 'image/png'
+    : imageUrl.toLowerCase().endsWith('.webp')
+      ? 'image/webp'
+      : 'image/jpeg';
+  html = html.replace(
+    /<meta\s+property="og:image"[\s\S]*?>/i,
+    () => `<meta property="og:image" content="${escapeHtml(imageUrl)}" />`
+  );
+  html = html.replace(
+    /<meta\s+property="og:image:type"[\s\S]*?>/i,
+    () => `<meta property="og:image:type" content="${ogMime}" />`
+  );
+  html = html.replace(
+    /<meta\s+property="og:image:alt"[\s\S]*?>/i,
+    () => `<meta property="og:image:alt" content="${escapeHtml(imageAlt)}" />`
+  );
+  html = html.replace(
+    /<meta\s+property="og:locale"[\s\S]*?>/i,
+    () => `<meta property="og:locale" content="${isAr ? 'ar_AE' : 'en_AE'}" />`
+  );
+  html = html.replace(
+    /<meta\s+property="og:locale:alternate"[\s\S]*?>/i,
+    () => `<meta property="og:locale:alternate" content="${isAr ? 'en_AE' : 'ar_AE'}" />`
+  );
+
+  html = html.replace(
+    /<meta\s+name="twitter:title"[\s\S]*?>/i,
+    () => `<meta name="twitter:title" content="${escapeHtml(title)}" />`
+  );
+  html = html.replace(
+    /<meta\s+name="twitter:description"[\s\S]*?>/i,
+    () => `<meta name="twitter:description" content="${escapeHtml(description)}" />`
+  );
+  html = html.replace(
+    /<meta\s+name="twitter:image"[\s\S]*?>/i,
+    () => `<meta name="twitter:image" content="${escapeHtml(imageUrl)}" />`
+  );
+
+  const ssrSettingsScript = `<script id="ssr-site-settings" type="application/json">${JSON.stringify(siteSettings).replace(
+    /</g,
+    '\\u003c'
+  )}</script>`;
+
+  html = html.replace(/<script\s+id="base-jsonld"[\s\S]*?<\/script>/i, () =>
+    jsonLdScript ? `${jsonLdScript}\n    ${ssrSettingsScript}` : ssrSettingsScript
+  );
+  html = html.replace(/<div\s+id=["']root["']\s*>\s*<\/div>/i, () => `<div id="root">${ssrFallbackHtml}</div>`);
+
+  return { html, status };
+}
 
 function attachSocketServer(httpServer: http.Server) {
   io = new SocketIOServer(httpServer, {
@@ -1716,6 +2746,14 @@ function attachSocketServer(httpServer: http.Server) {
         return next();
       }
 
+      if (role === 'telemetry') {
+        socket.data.role = 'telemetry';
+        socket.data.telemetrySessionId = cleanStr(auth.sessionId, 80) || `anon-${socket.id}`;
+        socket.data.telemetryPath = cleanPathname(auth.path);
+        socket.data.telemetryLang = auth.lang === 'ar' ? 'ar' : 'en';
+        return next();
+      }
+
       return next(new Error('Invalid socket role'));
     } catch {
       return next(new Error('Socket authentication error'));
@@ -1723,9 +2761,40 @@ function attachSocketServer(httpServer: http.Server) {
   });
 
   io.on('connection', async (socket) => {
+    if (socket.data.role === 'telemetry') {
+      activeTelemetrySockets.set(socket.id, {
+        sessionId: socket.data.telemetrySessionId,
+        path: socket.data.telemetryPath,
+        lang: socket.data.telemetryLang,
+        connectedAt: new Date().toISOString()
+      });
+      if (io) {
+        io.to('admin-room').emit('analytics:presence', getRealtimePresenceSnapshot());
+      }
+
+      socket.on('telemetry:navigate', (payload: { path?: string; lang?: string }) => {
+        const entry = activeTelemetrySockets.get(socket.id);
+        if (!entry) return;
+        entry.path = cleanPathname(payload?.path);
+        entry.lang = payload?.lang === 'ar' || entry.path.startsWith('/ar') ? 'ar' : 'en';
+        if (io) {
+          io.to('admin-room').emit('analytics:presence', getRealtimePresenceSnapshot());
+        }
+      });
+
+      socket.on('disconnect', () => {
+        activeTelemetrySockets.delete(socket.id);
+        if (io) {
+          io.to('admin-room').emit('analytics:presence', getRealtimePresenceSnapshot());
+        }
+      });
+      return;
+    }
+
     if (socket.data.role === 'admin') {
       socket.join('admin-room');
       socket.emit('chat:online_list', getOnlineSessionIds());
+      socket.emit('analytics:presence', getRealtimePresenceSnapshot());
 
       socket.on('chat:join', async (payload: { sessionId?: string }) => {
         const sessionId = cleanStr(payload?.sessionId, 100);
@@ -1831,19 +2900,93 @@ async function startServer() {
   attachSocketServer(httpServer);
 
   if (process.env.NODE_ENV !== 'production') {
+    app.use('/images', (_req, res, next) => {
+      res.setHeader('Cache-Control', 'public, max-age=2592000');
+      next();
+    });
     const { createServer } = await import('vite');
     const vite = await createServer({
-      server: { middlewareMode: true }
+      server: { middlewareMode: true },
+      appType: 'custom'
     });
     app.use(vite.middlewares);
+
+    app.get('*', async (req, res, next) => {
+      const reqPath = (req.originalUrl || req.path || '/').split('?')[0];
+      if (
+        reqPath.startsWith('/api') ||
+        reqPath.startsWith('/socket.io') ||
+        /\.[a-z0-9]+$/i.test(reqPath)
+      ) {
+        return next();
+      }
+      try {
+        const templatePath = path.resolve(__dirname, 'index.html');
+        const rawTemplate = await fs.promises.readFile(templatePath, 'utf-8');
+        const transformed = await vite.transformIndexHtml(req.originalUrl, rawTemplate);
+        const result = await renderSeoHtml(transformed, req);
+        if (result.redirectUrl) {
+          return res.redirect(result.status, result.redirectUrl);
+        }
+        if (result.status === 404) {
+          res.setHeader('X-Robots-Tag', 'noindex, nofollow');
+        }
+        res.setHeader(
+          'Cache-Control',
+          reqPath.startsWith('/admin') ? 'no-store' : 'public, max-age=0, must-revalidate'
+        );
+        res.status(result.status).setHeader('Content-Type', 'text/html; charset=utf-8').send(result.html);
+      } catch (err) {
+        vite.ssrFixStacktrace(err as Error);
+        next(err);
+      }
+    });
+
     httpServer.listen(PORT, '0.0.0.0', () => {
       console.log(`FORKLIFT - Nimra Yousif server + Socket.IO running on http://0.0.0.0:${PORT}`);
     });
   } else {
-    app.use(express.static(path.join(__dirname, 'dist')));
-    app.get('*', (req, res) => {
-      res.sendFile(path.join(__dirname, 'dist', 'index.html'));
+    const distDir = path.join(__dirname, 'dist');
+    const prodTemplatePath = path.join(distDir, 'index.html');
+    const prodTemplate = await fs.promises.readFile(prodTemplatePath, 'utf-8');
+
+    app.use(
+      express.static(distDir, {
+        index: false,
+        setHeaders(res, filePath) {
+          const normalized = filePath.replace(/\\/g, '/');
+          if (normalized.includes('/assets/')) {
+            res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+          } else if (/\.(webp|png|jpe?g|ico|svg|woff2?)$/i.test(normalized)) {
+            res.setHeader('Cache-Control', 'public, max-age=2592000');
+          }
+        }
+      })
+    );
+    app.get('*', async (req, res, next) => {
+      const reqPath = req.path || '/';
+      if (reqPath.startsWith('/api') || reqPath.startsWith('/socket.io')) {
+        return next();
+      }
+      try {
+        const result = await renderSeoHtml(prodTemplate, req);
+        if (result.redirectUrl) {
+          return res.redirect(result.status, result.redirectUrl);
+        }
+        if (result.status === 404) {
+          res.setHeader('X-Robots-Tag', 'noindex, nofollow');
+        }
+        res.setHeader(
+          'Cache-Control',
+          reqPath.startsWith('/admin') ? 'no-store' : 'public, max-age=0, must-revalidate'
+        );
+        res.status(result.status).setHeader('Content-Type', 'text/html; charset=utf-8').send(result.html);
+      } catch (err) {
+        console.error('Production HTML SEO render error:', err);
+        res.status(500).sendFile(prodTemplatePath);
+      }
     });
+
     httpServer.listen(PORT, '0.0.0.0', () => {
       console.log(`FORKLIFT - Nimra Yousif production server + Socket.IO running on port ${PORT}`);
     });
