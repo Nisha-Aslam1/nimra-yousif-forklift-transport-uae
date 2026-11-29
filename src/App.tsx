@@ -1,5 +1,5 @@
 import React, { Suspense, lazy } from 'react';
-import { BrowserRouter as Router, Routes, Route, Navigate, useParams } from 'react-router-dom';
+import { BrowserRouter as Router, Routes, Route, Navigate, useParams, useLocation } from 'react-router-dom';
 import { LanguageProvider } from './context/LanguageContext';
 import { SiteSettingsProvider } from './context/SiteSettingsContext';
 import { Navbar } from './components/Navbar';
@@ -29,6 +29,14 @@ const PrivacyPolicy = lazy(() => import('./pages/PrivacyPolicy').then((m) => ({ 
 const Terms = lazy(() => import('./pages/Terms').then((m) => ({ default: m.Terms })));
 const NotFound = lazy(() => import('./pages/NotFound').then((m) => ({ default: m.NotFound })));
 
+const ScrollToTop: React.FC = () => {
+  const { pathname } = useLocation();
+  React.useEffect(() => {
+    window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+  }, [pathname]);
+  return null;
+};
+
 const RouteFallback: React.FC = () => (
   <div className="min-h-[60vh] flex items-center justify-center bg-slate-50" aria-busy="true">
     <div className="w-8 h-8 border-4 border-[#A9212A] border-t-transparent rounded-full animate-spin" />
@@ -46,6 +54,7 @@ export const App: React.FC = () => {
       <SiteSettingsProvider>
         <Router>
           <SEO />
+          <ScrollToTop />
           <div className="min-h-screen flex flex-col bg-slate-50 text-slate-900 font-sans relative">
             <Navbar />
             <Breadcrumbs />

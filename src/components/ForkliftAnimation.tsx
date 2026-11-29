@@ -62,6 +62,11 @@ export const ForkliftAnimation: React.FC = () => {
       return 1 - Math.pow(1 - c, 3);
     };
 
+    const easeInCubic = (t: number) => {
+      const c = Math.max(0, Math.min(1, t));
+      return c * c * c;
+    };
+
     const spawnParticle = (
       x: number,
       y: number,
@@ -496,16 +501,22 @@ export const ForkliftAnimation: React.FC = () => {
       ctx.ellipse(forkliftX + 36, groundY + 1, 56, 6, 0, 0, Math.PI * 2);
       ctx.fill();
 
-      // ================= 2. BAY 1: HARDWOOD DUNNAGE SLEEPERS =================
+      // ================= 2. BAY 1: HARDWOOD DUNNAGE STAGING TABLE =================
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.1)';
+      ctx.beginPath();
+      ctx.ellipse(bay1X, groundY + 1, 48, 5.5, 0, 0, Math.PI * 2);
+      ctx.fill();
+
       [bay1X - 44, bay1X + 22].forEach((dx) => {
-        const woodGrad = ctx.createLinearGradient(dx, groundY - 7, dx, groundY);
-        woodGrad.addColorStop(0, '#92400e');
+        const woodGrad = ctx.createLinearGradient(dx, groundY - 8, dx, groundY);
+        woodGrad.addColorStop(0, '#b45309');
+        woodGrad.addColorStop(0.5, '#92400e');
         woodGrad.addColorStop(1, '#451a03');
         ctx.fillStyle = woodGrad;
-        ctx.fillRect(dx, groundY - 7, 22, 7);
+        ctx.fillRect(dx, groundY - 8, 22, 8);
         ctx.strokeStyle = '#451a03';
-        ctx.lineWidth = 0.9;
-        ctx.strokeRect(dx, groundY - 7, 22, 7);
+        ctx.lineWidth = 1;
+        ctx.strokeRect(dx, groundY - 8, 22, 8);
       });
 
       // ================= 3. BAY 2: RIVETED STEEL MEZZANINE PLATFORM =================
