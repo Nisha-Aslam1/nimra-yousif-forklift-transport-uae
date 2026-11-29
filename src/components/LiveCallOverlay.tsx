@@ -1,7 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import type { Socket } from 'socket.io-client';
 import {
-  Phone,
   PhoneOff,
   Mic,
   MicOff,
@@ -10,7 +9,6 @@ import {
   UserCheck,
   Radio,
   Clock,
-  Sparkles,
   AlertCircle
 } from 'lucide-react';
 import { useLanguage } from '../context/LanguageContext';
@@ -23,6 +21,18 @@ interface LiveCallOverlayProps {
   visitorName: string;
 }
 
+type CallStatus =
+  | 'initializing'
+  | 'ringing'
+  | 'connecting'
+  | 'connected'
+  | 'ended'
+  | 'rejected'
+  | 'noanswer'
+  | 'error';
+
+const RING_TIMEOUT_MS = 45000; // admin app ko 45 second milte hain call uthane ke liye
+
 export const LiveCallOverlay: React.FC<LiveCallOverlayProps> = ({
   isOpen,
   onClose,
@@ -33,67 +43,120 @@ export const LiveCallOverlay: React.FC<LiveCallOverlayProps> = ({
   const { lang } = useLanguage();
   const isAr = lang === 'ar';
 
-  const [callStatus, setCallStatus] = useState<
-    'initializing' | 'ringing' | 'connected' | 'ended' | 'error'
-  >('initializing');
+  const [callStatus, setCallStatusState] = useState<CallStatus>('initializing');
   const [errorMessage, setErrorMessage] = useState('');
   const [callDuration, setCallDuration] = useState(0);
   const [isMuted, setIsMuted] = useState(false);
   const [isSpeakerMuted, setIsSpeakerMuted] = useState(false);
   const [audioLevel, setAudioLevel] = useState<number[]>([15, 25, 40, 20, 35, 18, 30]);
 
+  // Latest values kept in refs so async callbacks never use stale data
+  const socketRef = useRef<Socket | null>(socket);
+  const sessionIdRef = useRef(sessionId);
+  const visitorNameRef = useRef(visitorName);
+  socketRef.current = socket;
+  sessionIdRef.current = sessionId;
+  visitorNameRef.current = visitorName;
+
+  const statusRef = useRef<CallStatus>('initializing');
+  const durationRef = useRef(0);
+  const callStartedRef = useRef(false); // call:initiate server ko ja chuka hai
+  const endedRef = useRef(false); // call:end pehle hi bheja ja chuka hai
+  const remoteDescSetRef = useRef(false);
+  const pendingCandidatesRef = useRef<RTCIceCandidateInit[]>([]);
+
   const localStreamRef = useRef<MediaStream | null>(null);
   const peerConnectionRef = useRef<RTCPeerConnection | null>(null);
-  const ringOscillatorRef = useRef<OscillatorNode | null>(null);
   const audioContextRef = useRef<AudioContext | null>(null);
   const analyserRef = useRef<AnalyserNode | null>(null);
+  const ringOscillatorRef = useRef<OscillatorNode | null>(null);
+  const ringIntervalRef = useRef<number | null>(null);
   const animFrameRef = useRef<number | null>(null);
   const timerIntervalRef = useRef<number | null>(null);
-  const simulatedAnswerTimerRef = useRef<number | null>(null);
+  const ringTimeoutRef = useRef<number | null>(null);
+  const closeTimeoutRef = useRef<number | null>(null);
   const remoteAudioRef = useRef<HTMLAudioElement | null>(null);
 
-  // Initialize Call when modal opens
-  useEffect(() => {
-    if (!isOpen) {
-      cleanupCall();
-      return;
-    }
+  const setCallStatus = (s: CallStatus) => {
+    statusRef.current = s;
+    setCallStatusState(s);
+  };
 
-    startCall();
+  // ---------- Open / close lifecycle ----------
+  useEffect(() => {
+    if (!isOpen) return;
+    let cancelled = false;
+
+    startCall(() => cancelled);
 
     return () => {
+      cancelled = true;
+      // Agar overlay band ho gaya aur call abhi chal rahi thi to dusri side ko batao
+      if (callStartedRef.current && !endedRef.current) {
+        endedRef.current = true;
+        socketRef.current?.emit('call:end', {
+          sessionId: sessionIdRef.current,
+          duration: durationRef.current,
+          status: durationRef.current > 0 ? 'completed' : 'cancelled'
+        });
+      }
       cleanupCall();
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isOpen]);
 
-  // Handle Socket Events for WebRTC Call Signaling
+  // ---------- Socket signaling listeners ----------
   useEffect(() => {
     if (!socket || !isOpen) return;
 
     const handleCallAnswer = async (payload: { sdp?: any }) => {
-      if (!payload?.sdp || !peerConnectionRef.current) return;
+      const pc = peerConnectionRef.current;
+      if (!payload?.sdp || !pc || remoteDescSetRef.current) return;
       try {
-        await peerConnectionRef.current.setRemoteDescription(new RTCSessionDescription(payload.sdp));
-        transitionToConnected();
+        await pc.setRemoteDescription(new RTCSessionDescription(payload.sdp));
+        remoteDescSetRef.current = true;
+
+        // Jo ICE candidates answer se pehle aa gaye the unhe ab add karo
+        for (const c of pendingCandidatesRef.current) {
+          try {
+            await pc.addIceCandidate(new RTCIceCandidate(c));
+          } catch (err) {
+            console.error('Buffered ICE add error:', err);
+          }
+        }
+        pendingCandidatesRef.current = [];
+
+        stopRingtone();
+        clearRingTimeout();
+        if (statusRef.current !== 'connected') setCallStatus('connecting');
       } catch (err) {
         console.error('Error handling call:answer:', err);
       }
     };
 
     const handleIceCandidate = async (payload: { candidate?: any }) => {
-      if (!payload?.candidate || !peerConnectionRef.current) return;
+      if (!payload?.candidate) return;
+      const pc = peerConnectionRef.current;
+      if (!pc || !remoteDescSetRef.current) {
+        pendingCandidatesRef.current.push(payload.candidate);
+        return;
+      }
       try {
-        await peerConnectionRef.current.addIceCandidate(new RTCIceCandidate(payload.candidate));
+        await pc.addIceCandidate(new RTCIceCandidate(payload.candidate));
       } catch (err) {
         console.error('Error adding ICE candidate:', err);
       }
     };
 
-    const handleCallEnded = () => {
-      setCallStatus('ended');
-      setTimeout(() => {
-        onClose();
-      }, 1500);
+    const handleCallEnded = (payload: { status?: string }) => {
+      if (endedRef.current && statusRef.current === 'ended') return;
+      endedRef.current = true;
+      const st = payload?.status;
+      if (st === 'rejected') setCallStatus('rejected');
+      else if (st === 'missed') setCallStatus('noanswer');
+      else setCallStatus('ended');
+      cleanupCall();
+      scheduleClose(1800);
     };
 
     socket.on('call:answer', handleCallAnswer);
@@ -105,75 +168,165 @@ export const LiveCallOverlay: React.FC<LiveCallOverlayProps> = ({
       socket.off('call:ice_candidate', handleIceCandidate);
       socket.off('call:ended', handleCallEnded);
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [socket, isOpen]);
 
-  // Start telephone ring tone via synthetic Web Audio oscillator
-  const startRingtone = () => {
+  // ---------- Helpers ----------
+  const scheduleClose = (ms: number) => {
+    if (closeTimeoutRef.current) window.clearTimeout(closeTimeoutRef.current);
+    closeTimeoutRef.current = window.setTimeout(() => {
+      closeTimeoutRef.current = null;
+      onClose();
+    }, ms);
+  };
+
+  const clearRingTimeout = () => {
+    if (ringTimeoutRef.current) {
+      window.clearTimeout(ringTimeoutRef.current);
+      ringTimeoutRef.current = null;
+    }
+  };
+
+  const getAudioCtx = (): AudioContext | null => {
     try {
+      if (audioContextRef.current && audioContextRef.current.state !== 'closed') {
+        return audioContextRef.current;
+      }
       const AudioCtx = window.AudioContext || (window as any).webkitAudioContext;
-      if (!AudioCtx) return;
+      if (!AudioCtx) return null;
       const ctx = new AudioCtx();
       audioContextRef.current = ctx;
+      return ctx;
+    } catch {
+      return null;
+    }
+  };
+
+  const startRingtone = () => {
+    try {
+      const ctx = getAudioCtx();
+      if (!ctx) return;
+      stopRingtone();
 
       const osc = ctx.createOscillator();
       const gain = ctx.createGain();
       osc.type = 'sine';
-      osc.frequency.setValueAtTime(440, ctx.currentTime); // 440 Hz standard ring frequency
+      osc.frequency.setValueAtTime(440, ctx.currentTime);
       gain.gain.setValueAtTime(0.04, ctx.currentTime);
-
       osc.connect(gain);
       gain.connect(ctx.destination);
       osc.start();
       ringOscillatorRef.current = osc;
 
-      // Pulse ringtone: 2s on, 3s off
       let on = true;
-      const interval = setInterval(() => {
-        if (!audioContextRef.current) {
-          clearInterval(interval);
-          return;
-        }
-        if (on) {
-          gain.gain.setValueAtTime(0, ctx.currentTime);
-          on = false;
-        } else {
-          gain.gain.setValueAtTime(0.04, ctx.currentTime);
-          on = true;
-        }
+      ringIntervalRef.current = window.setInterval(() => {
+        on = !on;
+        gain.gain.setValueAtTime(on ? 0.04 : 0, ctx.currentTime);
       }, 1800);
     } catch {
-      // AudioContext policy fallback
+      // autoplay policy
     }
   };
 
   const stopRingtone = () => {
+    if (ringIntervalRef.current) {
+      window.clearInterval(ringIntervalRef.current);
+      ringIntervalRef.current = null;
+    }
     try {
       if (ringOscillatorRef.current) {
         ringOscillatorRef.current.stop();
         ringOscillatorRef.current.disconnect();
         ringOscillatorRef.current = null;
       }
-    } catch {}
+    } catch {
+      // already stopped
+    }
   };
 
-  const startCall = async () => {
+  const fetchIceServers = async (): Promise<RTCIceServer[]> => {
+    try {
+      const res = await fetch('/api/rtc-config');
+      if (res.ok) {
+        const data = await res.json();
+        if (Array.isArray(data?.iceServers) && data.iceServers.length) return data.iceServers;
+      }
+    } catch {
+      // fallback below
+    }
+    return [{ urls: 'stun:stun.l.google.com:19302' }];
+  };
+
+  const startVisualizerLoop = () => {
+    const dataArray = new Uint8Array(16);
+    const update = () => {
+      if (analyserRef.current) {
+        analyserRef.current.getByteFrequencyData(dataArray);
+        setAudioLevel([
+          Math.max(12, dataArray[1] / 3),
+          Math.max(15, dataArray[3] / 2.5),
+          Math.max(20, dataArray[5] / 2.2),
+          Math.max(25, dataArray[7] / 2.0),
+          Math.max(20, dataArray[9] / 2.2),
+          Math.max(15, dataArray[11] / 2.5),
+          Math.max(12, dataArray[13] / 3)
+        ]);
+      }
+      animFrameRef.current = requestAnimationFrame(update);
+    };
+    animFrameRef.current = requestAnimationFrame(update);
+  };
+
+  const transitionToConnected = () => {
+    if (statusRef.current === 'connected' || endedRef.current) return;
+    stopRingtone();
+    clearRingTimeout();
+    setCallStatus('connected');
+    if (timerIntervalRef.current) window.clearInterval(timerIntervalRef.current);
+    timerIntervalRef.current = window.setInterval(() => {
+      durationRef.current += 1;
+      setCallDuration(durationRef.current);
+    }, 1000);
+  };
+
+  // ---------- Start call (visitor -> admin app) ----------
+  const startCall = async (isCancelled: () => boolean) => {
     setCallStatus('initializing');
     setErrorMessage('');
     setCallDuration(0);
+    setIsMuted(false);
+    durationRef.current = 0;
+    endedRef.current = false;
+    callStartedRef.current = false;
+    remoteDescSetRef.current = false;
+    pendingCandidatesRef.current = [];
+
+    const sock = socketRef.current;
+    if (!sock || !sock.connected) {
+      setCallStatus('error');
+      setErrorMessage(
+        isAr
+          ? 'لا يوجد اتصال بالخادم. يرجى بدء المحادثة أولاً والمحاولة مرة أخرى.'
+          : 'Not connected to the dispatch server. Please start the chat first and try again.'
+      );
+      return;
+    }
 
     try {
-      // 1. Request microphone permission
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      // 1. Microphone
+      const stream = await navigator.mediaDevices.getUserMedia({
+        audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }
+      });
+      if (isCancelled()) {
+        stream.getTracks().forEach((t) => t.stop());
+        return;
+      }
       localStreamRef.current = stream;
 
-      // 2. Set up Web Audio Analyser for live frequency visualization
-      const AudioCtx = window.AudioContext || (window as any).webkitAudioContext;
-      if (AudioCtx) {
-        const ctx = audioContextRef.current || new AudioCtx();
-        audioContextRef.current = ctx;
-        if (ctx.state === 'suspended') {
-          await ctx.resume();
-        }
+      // 2. Visualizer
+      const ctx = getAudioCtx();
+      if (ctx) {
+        if (ctx.state === 'suspended') await ctx.resume();
         const source = ctx.createMediaStreamSource(stream);
         const analyser = ctx.createAnalyser();
         analyser.fftSize = 32;
@@ -182,17 +335,20 @@ export const LiveCallOverlay: React.FC<LiveCallOverlayProps> = ({
         startVisualizerLoop();
       }
 
-      // 3. Initiate WebRTC Peer Connection
-      const pc = new RTCPeerConnection({
-        iceServers: [{ urls: 'stun:stun.l.google.com:19302' }]
-      });
-      peerConnectionRef.current = pc;
+      // 3. Peer connection (STUN + optional TURN from server)
+      const iceServers = await fetchIceServers();
+      if (isCancelled()) return;
 
+      const pc = new RTCPeerConnection({ iceServers });
+      peerConnectionRef.current = pc;
       stream.getAudioTracks().forEach((track) => pc.addTrack(track, stream));
 
       pc.onicecandidate = (e) => {
-        if (e.candidate && socket) {
-          socket.emit('call:ice_candidate', { candidate: e.candidate });
+        if (e.candidate) {
+          socketRef.current?.emit('call:ice_candidate', {
+            sessionId: sessionIdRef.current,
+            candidate: e.candidate.toJSON()
+          });
         }
       };
 
@@ -203,20 +359,52 @@ export const LiveCallOverlay: React.FC<LiveCallOverlayProps> = ({
         }
       };
 
-      // 4. Create and send offer
+      pc.onconnectionstatechange = () => {
+        const st = pc.connectionState;
+        if (st === 'connected') {
+          transitionToConnected();
+        } else if (st === 'failed') {
+          setCallStatus('error');
+          setErrorMessage(
+            isAr
+              ? 'فشل الاتصال الصوتي. تحقق من الشبكة وحاول مجدداً.'
+              : 'Audio connection failed. Please check your network and try again.'
+          );
+        }
+      };
+
+      // 4. Offer -> signaling server -> admin Android app
       const offer = await pc.createOffer();
       await pc.setLocalDescription(offer);
+      if (isCancelled()) return;
 
-      socket?.emit('call:initiate', { sessionId, callerName: visitorName });
-      socket?.emit('call:offer', { sessionId, sdp: offer });
+      callStartedRef.current = true;
+      sock.emit('call:initiate', {
+        sessionId: sessionIdRef.current,
+        callerName: visitorNameRef.current
+      });
+      sock.emit('call:offer', {
+        sessionId: sessionIdRef.current,
+        sdp: pc.localDescription ?? offer
+      });
 
       setCallStatus('ringing');
       startRingtone();
 
-      // If no admin answers within 6 seconds, automatically connect to the Nimra Yousif automated dispatch voice line
-      simulatedAnswerTimerRef.current = window.setTimeout(() => {
-        transitionToConnected(true);
-      }, 6000);
+      // Koi admin jawab na de to call khatam (koi fake auto-answer nahi)
+      ringTimeoutRef.current = window.setTimeout(() => {
+        if (statusRef.current === 'ringing' && !endedRef.current) {
+          endedRef.current = true;
+          socketRef.current?.emit('call:end', {
+            sessionId: sessionIdRef.current,
+            duration: 0,
+            status: 'missed'
+          });
+          setCallStatus('noanswer');
+          cleanupCall();
+          scheduleClose(2200);
+        }
+      }, RING_TIMEOUT_MS);
     } catch (err: any) {
       console.error('Call initialization error:', err);
       setCallStatus('error');
@@ -225,67 +413,15 @@ export const LiveCallOverlay: React.FC<LiveCallOverlayProps> = ({
           ? 'تعذر الوصول إلى الميكروفون. يرجى السماح بصلاحية الصوت والمحاولة مجدداً.'
           : 'Could not access microphone. Please grant audio permissions and try again.'
       );
+      cleanupCall();
     }
-  };
-
-  const transitionToConnected = (isAutomatedLine = false) => {
-    stopRingtone();
-    if (simulatedAnswerTimerRef.current) {
-      clearTimeout(simulatedAnswerTimerRef.current);
-      simulatedAnswerTimerRef.current = null;
-    }
-    setCallStatus('connected');
-
-    // Start Call Duration Timer
-    timerIntervalRef.current = window.setInterval(() => {
-      setCallDuration((prev) => prev + 1);
-    }, 1000);
-
-    // If connected to automated dispatch line, provide audible voice response
-    if (isAutomatedLine && 'speechSynthesis' in window) {
-      try {
-        const welcomeSpeech = new SpeechSynthesisUtterance(
-          isAr
-            ? 'مرحباً بك في عمليات نمرة يوسف للرافعات الشوكية في دبي. المكالمة متصلة الآن مع مكتب العمليات، تفضل بطرح متطلباتك.'
-            : 'Welcome to Nimra Yousif Forklift Operations Al Qusais Dubai. Your live audio line is connected. How can we assist you with equipment rental or repairs?'
-        );
-        welcomeSpeech.lang = isAr ? 'ar-SA' : 'en-US';
-        welcomeSpeech.rate = 1.0;
-        welcomeSpeech.volume = 0.8;
-        window.speechSynthesis.speak(welcomeSpeech);
-      } catch {}
-    }
-  };
-
-  // Live real-time audio visualizer loop
-  const startVisualizerLoop = () => {
-    const dataArray = new Uint8Array(16);
-    const update = () => {
-      if (analyserRef.current) {
-        analyserRef.current.getByteFrequencyData(dataArray);
-        const levels = [
-          Math.max(12, dataArray[1] / 3),
-          Math.max(15, dataArray[3] / 2.5),
-          Math.max(20, dataArray[5] / 2.2),
-          Math.max(25, dataArray[7] / 2.0),
-          Math.max(20, dataArray[9] / 2.2),
-          Math.max(15, dataArray[11] / 2.5),
-          Math.max(12, dataArray[13] / 3)
-        ];
-        setAudioLevel(levels);
-      }
-      animFrameRef.current = requestAnimationFrame(update);
-    };
-    animFrameRef.current = requestAnimationFrame(update);
   };
 
   const toggleMute = () => {
-    if (localStreamRef.current) {
-      const audioTrack = localStreamRef.current.getAudioTracks()[0];
-      if (audioTrack) {
-        audioTrack.enabled = !audioTrack.enabled;
-        setIsMuted(!audioTrack.enabled);
-      }
+    const audioTrack = localStreamRef.current?.getAudioTracks()[0];
+    if (audioTrack) {
+      audioTrack.enabled = !audioTrack.enabled;
+      setIsMuted(!audioTrack.enabled);
     }
   };
 
@@ -297,51 +433,65 @@ export const LiveCallOverlay: React.FC<LiveCallOverlayProps> = ({
   };
 
   const handleEndCall = () => {
-    socket?.emit('call:end', {
-      duration: callDuration,
-      status: callDuration > 0 ? 'completed' : 'cancelled'
-    });
+    if (callStartedRef.current && !endedRef.current) {
+      endedRef.current = true;
+      socketRef.current?.emit('call:end', {
+        sessionId: sessionIdRef.current,
+        duration: durationRef.current,
+        status: durationRef.current > 0 ? 'completed' : 'cancelled'
+      });
+    }
+    endedRef.current = true;
     setCallStatus('ended');
-    setTimeout(() => {
-      onClose();
-    }, 1200);
+    cleanupCall();
+    scheduleClose(900);
   };
 
   const cleanupCall = () => {
     stopRingtone();
+    clearRingTimeout();
 
-    if (simulatedAnswerTimerRef.current) {
-      clearTimeout(simulatedAnswerTimerRef.current);
-      simulatedAnswerTimerRef.current = null;
-    }
     if (timerIntervalRef.current) {
-      clearInterval(timerIntervalRef.current);
+      window.clearInterval(timerIntervalRef.current);
       timerIntervalRef.current = null;
     }
     if (animFrameRef.current) {
       cancelAnimationFrame(animFrameRef.current);
       animFrameRef.current = null;
     }
+    analyserRef.current = null;
+
     if (localStreamRef.current) {
       localStreamRef.current.getTracks().forEach((t) => t.stop());
       localStreamRef.current = null;
     }
     if (peerConnectionRef.current) {
+      peerConnectionRef.current.onicecandidate = null;
+      peerConnectionRef.current.ontrack = null;
+      peerConnectionRef.current.onconnectionstatechange = null;
       peerConnectionRef.current.close();
       peerConnectionRef.current = null;
+    }
+    if (remoteAudioRef.current) {
+      remoteAudioRef.current.srcObject = null;
     }
     if (audioContextRef.current && audioContextRef.current.state !== 'closed') {
       try {
         audioContextRef.current.close();
-      } catch {}
-      audioContextRef.current = null;
+      } catch {
+        // ignore
+      }
     }
-    if ('speechSynthesis' in window) {
-      try {
-        window.speechSynthesis.cancel();
-      } catch {}
-    }
+    audioContextRef.current = null;
+    remoteDescSetRef.current = false;
+    pendingCandidatesRef.current = [];
   };
+
+  useEffect(() => {
+    return () => {
+      if (closeTimeoutRef.current) window.clearTimeout(closeTimeoutRef.current);
+    };
+  }, []);
 
   const formatTimer = (seconds: number) => {
     const mins = Math.floor(seconds / 60);
@@ -350,6 +500,27 @@ export const LiveCallOverlay: React.FC<LiveCallOverlayProps> = ({
   };
 
   if (!isOpen) return null;
+
+  const statusText = (() => {
+    switch (callStatus) {
+      case 'initializing':
+        return isAr ? 'جاري تجهيز الميكروفون...' : 'Requesting Audio Permission...';
+      case 'ringing':
+        return isAr ? 'جاري الاتصال بغرفة العمليات...' : 'Calling UAE Dispatch Operations...';
+      case 'connecting':
+        return isAr ? 'تم الرد، جاري توصيل الصوت...' : 'Answered — connecting audio...';
+      case 'connected':
+        return isAr ? 'المكالمة متصلة مباشرة 🟢' : 'Live Call Connected 🟢';
+      case 'rejected':
+        return isAr ? 'تم رفض المكالمة' : 'Call Declined';
+      case 'noanswer':
+        return isAr ? 'لا يوجد رد. حاول مرة أخرى أو راسلنا.' : 'No answer. Please try again or send a message.';
+      case 'ended':
+        return isAr ? 'تم إنهاء المكالمة' : 'Call Ended';
+      case 'error':
+        return isAr ? 'خطأ في الاتصال' : 'Call Failed';
+    }
+  })();
 
   return (
     <div
@@ -372,9 +543,8 @@ export const LiveCallOverlay: React.FC<LiveCallOverlayProps> = ({
         </div>
       </div>
 
-      {/* Center Calling Card & Animated Waveform */}
+      {/* Center */}
       <div className="my-auto text-center space-y-4">
-        {/* Pulsing Avatar */}
         <div className="relative mx-auto w-24 h-24 flex items-center justify-center">
           {callStatus === 'ringing' && (
             <>
@@ -385,30 +555,21 @@ export const LiveCallOverlay: React.FC<LiveCallOverlayProps> = ({
           {callStatus === 'connected' && (
             <div className="absolute -inset-2 rounded-full border-2 border-emerald-500/60 animate-pulse" />
           )}
-
           <div className="w-20 h-20 rounded-full bg-gradient-to-tr from-[#8E1B22] to-[#A9212A] border-2 border-amber-400/80 flex items-center justify-center shadow-lg relative z-10">
             <UserCheck className="w-10 h-10 text-white" />
           </div>
         </div>
 
-        {/* Status Text & Operator Label */}
         <div className="space-y-1">
           <h2 className="text-lg font-bold text-white tracking-tight">
             {isAr ? 'عمليات نمرة يوسف دبي' : 'Nimra Yousif Dispatch Desk'}
           </h2>
-          <p className="text-xs text-amber-300/90 font-medium">
-            {callStatus === 'initializing' && (isAr ? 'جاري تجهيز الميكروفون...' : 'Requesting Audio Permission...')}
-            {callStatus === 'ringing' && (isAr ? 'جاري الاتصال بغرفة العمليات...' : 'Calling UAE Dispatch Operations...')}
-            {callStatus === 'connected' && (isAr ? 'المكالمة متصلة مباشرة 🟢' : 'Live Call Connected 🟢')}
-            {callStatus === 'ended' && (isAr ? 'تم إنهاء المكالمة' : 'Call Ended')}
-            {callStatus === 'error' && (isAr ? 'خطأ في الاتصال' : 'Call Failed')}
-          </p>
+          <p className="text-xs text-amber-300/90 font-medium">{statusText}</p>
           <p className="text-[11px] text-white/60">
             {isAr ? 'القصيص الصناعية 4 · دبي · الإمارات' : 'Al Qusais Industrial 4 · Dubai · UAE'}
           </p>
         </div>
 
-        {/* Live Audio Visualizer Bars */}
         {callStatus === 'connected' && (
           <div className="flex items-center justify-center gap-1.5 h-10 pt-2">
             {audioLevel.map((lvl, idx) => (
@@ -429,11 +590,10 @@ export const LiveCallOverlay: React.FC<LiveCallOverlayProps> = ({
         )}
       </div>
 
-      {/* Bottom Call Control Buttons */}
+      {/* Controls */}
       <div className="border-t border-white/10 pt-4 flex items-center justify-center gap-4">
-        {callStatus === 'connected' && (
+        {(callStatus === 'connected' || callStatus === 'connecting') && (
           <>
-            {/* Mute Button */}
             <button
               type="button"
               onClick={toggleMute}
@@ -448,7 +608,6 @@ export const LiveCallOverlay: React.FC<LiveCallOverlayProps> = ({
               {isMuted ? <MicOff className="w-5 h-5" /> : <Mic className="w-5 h-5" />}
             </button>
 
-            {/* Speaker Toggle */}
             <button
               type="button"
               onClick={toggleSpeaker}
@@ -465,10 +624,9 @@ export const LiveCallOverlay: React.FC<LiveCallOverlayProps> = ({
           </>
         )}
 
-        {/* End Call Button */}
         <button
           type="button"
-          onClick={handleEndCall}
+          onClick={callStatus === 'error' ? () => { cleanupCall(); onClose(); } : handleEndCall}
           className="p-3.5 bg-red-600 hover:bg-red-700 text-white rounded-full shadow-lg transition-transform active:scale-95 flex items-center justify-center"
           title={isAr ? 'إنهاء المكالمة' : 'End Call'}
           aria-label="End Call"
