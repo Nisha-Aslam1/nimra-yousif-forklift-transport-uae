@@ -43,13 +43,13 @@ export const Footer: React.FC = () => {
             </div>
             <p className="text-sm text-slate-600 leading-relaxed">
               {lang === 'ar'
-                ? 'منذ عام 2000 نقدم خدمات تأجير رافعات شوكية 1–10 طن، صيانة وإصلاح، بيع وشراء المستعمل، ونش بيك أب 2–10 طن وريكفري 24 ساعة في دبي والإمارات.'
-                : 'Since 2000, providing 1–10 ton forklift rental, repair & maintenance, used forklift buy & sell, 2–10 ton pickup cranes, and 24/7 recovery across Dubai and the UAE.'}
+                ? 'منذ عام 2000 نقدم خدمات تأجير رافعات شوكية 1–10 طن، صيانة وإصلاح، بيع وشراء المستعمل، ونش بيك أب 2–10 طن وريكفري 24 ساعة من المنطقة الصناعية بالشارقة (8C67+WH2) لجميع إمارات الدولة.'
+                : 'Since 2000, providing 1–10 ton forklift rental, repair & maintenance, used forklift buy & sell, 2–10 ton pickup cranes, and 24/7 recovery from Industrial Area, Sharjah (8C67+WH2) across the UAE.'}
             </p>
             <div className="pt-1 text-xs font-semibold text-slate-700">
               <span>24/7 Dispatch</span>
               <span className="mx-2 text-slate-300" aria-hidden="true">·</span>
-              <span>Dubai, Sharjah, Ajman, Abu Dhabi & UAE</span>
+              <span>Sharjah, Dubai, Ajman, Abu Dhabi & UAE</span>
             </div>
           </div>
 
@@ -61,22 +61,22 @@ export const Footer: React.FC = () => {
             <ul className="space-y-2.5 text-sm text-slate-600">
               <li>
                 <Link to={linkTo('/forklift-rental/')} className="hover:text-[#A9212A] transition-colors">
-                  {lang === 'ar' ? 'تأجير الرافعات الشوكية في دبي (1–10 طن)' : 'Forklift Rental in Dubai (1–10 Ton)'}
+                  {lang === 'ar' ? 'تأجير الرافعات الشوكية في الشارقة والإمارات (1–10 طن)' : 'Forklift Rental in Sharjah & UAE (1–10 Ton)'}
                 </Link>
               </li>
               <li>
                 <Link to={linkTo('/pickup-crane-rental/')} className="hover:text-[#A9212A] transition-colors">
-                  {lang === 'ar' ? 'تأجير ونش وكرين بيك أب في دبي (2–10 طن)' : 'Pickup Crane Rental Dubai (2–10 Ton)'}
+                  {lang === 'ar' ? 'تأجير ونش وكرين بيك أب في الشارقة والإمارات (2–10 طن)' : 'Pickup Crane Rental Sharjah & UAE (2–10 Ton)'}
                 </Link>
               </li>
               <li>
                 <Link to={linkTo('/forklift-repair-maintenance/')} className="hover:text-[#A9212A] transition-colors">
-                  {lang === 'ar' ? 'صيانة وإصلاح الرافعات الشوكية' : 'Forklift Repair & Maintenance Dubai'}
+                  {lang === 'ar' ? 'صيانة وإصلاح الرافعات الشوكية' : 'Forklift Repair & Maintenance UAE'}
                 </Link>
               </li>
               <li>
                 <Link to={linkTo('/used-forklifts/')} className="hover:text-[#A9212A] transition-colors">
-                  {lang === 'ar' ? 'بيع وشراء الرافعات المستعملة' : 'Used Forklifts Buy & Sell Dubai'}
+                  {lang === 'ar' ? 'بيع وشراء الرافعات المستعملة' : 'Used Forklifts Buy & Sell UAE'}
                 </Link>
               </li>
               <li>
@@ -110,7 +110,7 @@ export const Footer: React.FC = () => {
               </li>
               <li>
                 <Link to={linkTo('/contact/')} className="hover:text-[#A9212A] transition-colors">
-                  {lang === 'ar' ? 'اتصل بنا — القصيص دبي' : 'Contact Nimra Yousif Al Qusais'}
+                  {lang === 'ar' ? 'اتصل بنا — المنطقة الصناعية الشارقة' : 'Contact Nimra Yousif Sharjah'}
                 </Link>
               </li>
               <li>
@@ -129,7 +129,7 @@ export const Footer: React.FC = () => {
           {/* Contact & Yard NAP Address (matches Schema.org) */}
           <div className="space-y-4">
             <p className="text-slate-900 font-bold text-sm uppercase tracking-wider mb-4 border-b border-slate-200 pb-2.5">
-              {lang === 'ar' ? 'العنوان والاتصال' : 'Al Qusais Address & Contact'}
+              {lang === 'ar' ? 'العنوان والاتصال' : 'Sharjah Address & Contact'}
             </p>
             <address className="not-italic space-y-3 text-sm text-slate-600">
               <div className="flex items-start gap-3">
