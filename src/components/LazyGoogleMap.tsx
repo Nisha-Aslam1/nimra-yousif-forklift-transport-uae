@@ -12,7 +12,7 @@ interface LazyGoogleMapProps {
 export const LazyGoogleMap: React.FC<LazyGoogleMapProps> = ({
   title,
   embedSrc,
-  externalHref = 'https://maps.google.com/?q=25.276987,55.396557',
+  externalHref = 'https://maps.google.com/?q=25.312312,55.413938',
   heightClass = 'h-44',
   isAr = false
 }) => {
@@ -53,9 +53,9 @@ export const LazyGoogleMap: React.FC<LazyGoogleMapProps> = ({
         </div>
         <div className="space-y-0.5">
           <p className="text-xs sm:text-sm font-bold text-slate-900">
-            {isAr ? 'القصيص الصناعية 4، دبي' : 'Al Qusais Industrial Area 4, Dubai'}
+            {isAr ? 'المنطقة الصناعية، الشارقة (8C67+WH2)' : 'Industrial Area, Sharjah (8C67+WH2)'}
           </p>
-          <p className="text-[11px] font-mono text-slate-600 tabular-nums">25.276987, 55.396557</p>
+          <p className="text-[11px] font-mono text-slate-600 tabular-nums">25.312312, 55.413938</p>
         </div>
         <div className="flex flex-wrap items-center justify-center gap-2">
           <button
