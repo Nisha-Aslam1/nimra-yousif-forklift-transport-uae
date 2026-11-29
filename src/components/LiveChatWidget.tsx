@@ -7,11 +7,19 @@ import {
   Minimize2,
   CheckCheck,
   Phone,
+  PhoneCall,
   RotateCcw,
-  Headphones
+  Headphones,
+  Mic,
+  MicOff,
+  Trash2,
+  Radio,
+  Clock
 } from 'lucide-react';
 import { useLanguage } from '../context/LanguageContext';
 import { useSiteSettings } from '../context/SiteSettingsContext';
+import { VoiceMessagePlayer } from './VoiceMessagePlayer';
+import { LiveCallOverlay } from './LiveCallOverlay';
 
 interface ChatMessage {
   id: string;
@@ -19,6 +27,11 @@ interface ChatMessage {
   sender_role: 'visitor' | 'admin';
   sender_name: string;
   text: string;
+  type?: 'text' | 'voice' | 'call_event';
+  audio_data?: string;
+  audio_duration?: number;
+  call_duration?: number;
+  call_status?: string;
   created_at: string;
   pending?: boolean;
 }
@@ -89,10 +102,131 @@ export const LiveChatWidget: React.FC = () => {
   const [adminTyping, setAdminTyping] = useState(false);
   const [unreadCount, setUnreadCount] = useState(0);
 
+  // Live Calling & Voice Notes state
+  const [isCallOpen, setIsCallOpen] = useState(false);
+  const [isRecording, setIsRecording] = useState(false);
+  const [recordingSeconds, setRecordingSeconds] = useState(0);
+
   const socketRef = useRef<Socket | null>(null);
   const endRef = useRef<HTMLDivElement | null>(null);
   const typingTimeoutRef = useRef<number | null>(null);
   const isOpenRef = useRef(isOpen);
+
+  const mediaRecorderRef = useRef<MediaRecorder | null>(null);
+  const audioChunksRef = useRef<Blob[]>([]);
+  const recordIntervalRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (recordIntervalRef.current) clearInterval(recordIntervalRef.current);
+      if (mediaRecorderRef.current && mediaRecorderRef.current.state !== 'inactive') {
+        mediaRecorderRef.current.stop();
+      }
+    };
+  }, []);
+
+  const handleStartRecording = async () => {
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      audioChunksRef.current = [];
+      const mimeType = MediaRecorder.isTypeSupported('audio/webm;codecs=opus')
+        ? 'audio/webm;codecs=opus'
+        : MediaRecorder.isTypeSupported('audio/ogg;codecs=opus')
+        ? 'audio/ogg;codecs=opus'
+        : '';
+      const recorder = mimeType ? new MediaRecorder(stream, { mimeType }) : new MediaRecorder(stream);
+      mediaRecorderRef.current = recorder;
+
+      recorder.ondataavailable = (e) => {
+        if (e.data.size > 0) {
+          audioChunksRef.current.push(e.data);
+        }
+      };
+
+      recorder.start(100);
+      setIsRecording(true);
+      setRecordingSeconds(0);
+      recordIntervalRef.current = window.setInterval(() => {
+        setRecordingSeconds((prev) => {
+          if (prev >= 60) {
+            handleStopRecording(true);
+            return 60;
+          }
+          return prev + 1;
+        });
+      }, 1000);
+    } catch (err) {
+      console.error('Error starting audio recording:', err);
+    }
+  };
+
+  const handleStopRecording = (send: boolean) => {
+    if (recordIntervalRef.current) {
+      clearInterval(recordIntervalRef.current);
+      recordIntervalRef.current = null;
+    }
+    const rec = mediaRecorderRef.current;
+    if (!rec) {
+      setIsRecording(false);
+      return;
+    }
+
+    rec.onstop = async () => {
+      rec.stream.getTracks().forEach((t) => t.stop());
+
+      if (send && audioChunksRef.current.length > 0 && creds) {
+        const audioBlob = new Blob(audioChunksRef.current, { type: rec.mimeType || 'audio/webm' });
+        const reader = new FileReader();
+        reader.onloadend = async () => {
+          const base64Audio = reader.result as string;
+          const duration = Math.max(1, recordingSeconds);
+          const clientTempId = `temp-${Date.now()}`;
+          const optimisticMsg: ChatMessage = {
+            id: clientTempId,
+            session_id: creds.sessionId,
+            sender_role: 'visitor',
+            sender_name: visitorName || 'You',
+            text: `🎙️ Voice message (${duration}s)`,
+            type: 'voice',
+            audio_data: base64Audio,
+            audio_duration: duration,
+            created_at: new Date().toISOString(),
+            pending: true
+          };
+
+          setMessages((prev) => [...prev, optimisticMsg]);
+
+          if (socketRef.current && socketRef.current.connected) {
+            socketRef.current.emit('chat:voice', {
+              audioData: base64Audio,
+              duration,
+              clientTempId
+            });
+          } else {
+            fetch('/api/chat/voice', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                sessionId: creds.sessionId,
+                sessionToken: creds.sessionToken,
+                audioData: base64Audio,
+                duration,
+                clientTempId
+              })
+            }).catch(() => {});
+          }
+        };
+        reader.readAsDataURL(audioBlob);
+      }
+      setIsRecording(false);
+      setRecordingSeconds(0);
+      mediaRecorderRef.current = null;
+    };
+
+    if (rec.state !== 'inactive') {
+      rec.stop();
+    }
+  };
 
   useEffect(() => {
     isOpenRef.current = isOpen;
@@ -391,7 +525,18 @@ export const LiveChatWidget: React.FC = () => {
               </div>
             </div>
 
-            <div className="flex items-center gap-1 shrink-0">
+            <div className="flex items-center gap-1.5 shrink-0">
+              <button
+                type="button"
+                onClick={() => setIsCallOpen(true)}
+                title={isAr ? 'بدء اتصال صوتي مباشر' : 'Start Live Voice Call'}
+                aria-label="Start Live Voice Call"
+                className="px-2 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white transition-colors flex items-center gap-1.5 text-xs font-bold shadow-xs cursor-pointer"
+              >
+                <PhoneCall className="w-3.5 h-3.5 animate-pulse" />
+                <span className="hidden sm:inline text-[11px]">{isAr ? 'اتصال مباشر' : 'Voice Call'}</span>
+              </button>
+
               {creds && (
                 <button
                   type="button"
@@ -530,6 +675,17 @@ export const LiveChatWidget: React.FC = () => {
                 </span>
               </button>
 
+              <div className="pt-1">
+                <button
+                  type="button"
+                  onClick={() => setIsCallOpen(true)}
+                  className="w-full bg-emerald-700 hover:bg-emerald-800 text-white font-semibold py-2.5 rounded-xl text-xs shadow-xs transition-colors flex items-center justify-center gap-2 cursor-pointer"
+                >
+                  <PhoneCall className="w-3.5 h-3.5 animate-pulse" />
+                  <span>{isAr ? 'اتصال صوتي فوري مع العمليات' : 'Start Instant Voice Call 24/7'}</span>
+                </button>
+              </div>
+
               <div className="text-center pt-1">
                 <a
                   href={telHref}
@@ -561,7 +717,32 @@ export const LiveChatWidget: React.FC = () => {
                             : 'bg-white border border-slate-200 text-slate-800 rounded-bl-sm'
                         }`}
                       >
-                        <p className="whitespace-pre-wrap break-words">{msg.text}</p>
+                        {msg.type === 'voice' ? (
+                          <VoiceMessagePlayer
+                            audioData={msg.audio_data}
+                            duration={msg.audio_duration}
+                            isVisitor={isVisitor}
+                          />
+                        ) : msg.type === 'call_event' ? (
+                          <div className="flex items-center gap-2.5 py-1">
+                            <div
+                              className={`w-7 h-7 rounded-full flex items-center justify-center shrink-0 ${
+                                isVisitor ? 'bg-white/20 text-white' : 'bg-emerald-100 text-emerald-800'
+                              }`}
+                            >
+                              <Phone className="w-3.5 h-3.5" />
+                            </div>
+                            <div className="text-xs">
+                              <p className="font-bold">{msg.text}</p>
+                              <span className="text-[10px] opacity-75">
+                                {msg.call_duration ? `${msg.call_duration}s · Dispatch line` : 'Encrypted VoIP call'}
+                              </span>
+                            </div>
+                          </div>
+                        ) : (
+                          <p className="whitespace-pre-wrap break-words">{msg.text}</p>
+                        )}
+
                         <div
                           className={`flex items-center justify-end gap-1 mt-1 text-[10px] ${
                             isVisitor ? 'text-white/75' : 'text-slate-400'
@@ -610,29 +791,85 @@ export const LiveChatWidget: React.FC = () => {
                 <div ref={endRef} />
               </div>
 
-              {/* Message Input Bar */}
-              <form
-                onSubmit={handleSend}
-                className="p-3 bg-white border-t border-slate-200 flex items-center gap-2"
-              >
-                <input
-                  type="text"
-                  value={draft}
-                  onChange={(e) => handleDraftChange(e.target.value)}
-                  placeholder={isAr ? 'اكتب رسالتك هنا...' : 'Type your message...'}
-                  className="flex-1 bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm text-slate-900 focus:outline-none focus:border-[#A9212A] focus:bg-white"
-                />
-                <button
-                  type="submit"
-                  disabled={!draft.trim()}
-                  aria-label="Send message"
-                  className="bg-[#A9212A] hover:bg-[#8E1B22] disabled:opacity-40 text-white p-2.5 rounded-xl transition-colors shrink-0"
+              {/* Message Input Bar & Live Voice Note Recorder */}
+              {isRecording ? (
+                <div className="p-2.5 bg-red-50 border-t border-red-200 flex items-center justify-between gap-2 text-slate-800">
+                  <div className="flex items-center gap-2">
+                    <span className="w-2.5 h-2.5 rounded-full bg-red-600 animate-ping" />
+                    <span className="text-xs font-bold text-red-700">
+                      {isAr ? 'جاري التسجيل...' : 'Recording voice note...'}
+                    </span>
+                    <span className="font-mono text-xs font-bold text-slate-700 bg-white px-2 py-0.5 rounded border border-red-200">
+                      0:{recordingSeconds < 10 ? '0' : ''}{recordingSeconds} / 1:00
+                    </span>
+                  </div>
+
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => handleStopRecording(false)}
+                      className="p-2 text-slate-500 hover:text-red-700 hover:bg-white rounded-lg transition-colors cursor-pointer"
+                      title={isAr ? 'إلغاء' : 'Cancel'}
+                      aria-label="Cancel recording"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleStopRecording(true)}
+                      className="px-3 py-1.5 bg-[#A9212A] hover:bg-[#8E1B22] text-white rounded-lg text-xs font-bold flex items-center gap-1.5 shadow-xs cursor-pointer"
+                      title={isAr ? 'إرسال الرسالة الصوتية' : 'Send voice message'}
+                    >
+                      <Send className="w-3.5 h-3.5" />
+                      <span>{isAr ? 'إرسال' : 'Send'}</span>
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <form
+                  onSubmit={handleSend}
+                  className="p-2.5 bg-white border-t border-slate-200 flex items-center gap-2"
                 >
-                  <Send className="w-4 h-4" />
-                </button>
-              </form>
+                  <input
+                    type="text"
+                    value={draft}
+                    onChange={(e) => handleDraftChange(e.target.value)}
+                    placeholder={isAr ? 'اكتب رسالتك أو سجل صوتاً...' : 'Type message or record voice...'}
+                    className="flex-1 bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm text-slate-900 focus:outline-none focus:border-[#A9212A] focus:bg-white"
+                  />
+
+                  {/* Microphone Voice Note Trigger Button */}
+                  <button
+                    type="button"
+                    onClick={handleStartRecording}
+                    title={isAr ? 'تسجيل رسالة صوتية' : 'Record voice note'}
+                    aria-label="Record voice note"
+                    className="bg-slate-100 hover:bg-slate-200 text-slate-700 hover:text-[#A9212A] p-2.5 rounded-xl transition-colors shrink-0 border border-slate-200 cursor-pointer"
+                  >
+                    <Mic className="w-4 h-4" />
+                  </button>
+
+                  <button
+                    type="submit"
+                    disabled={!draft.trim()}
+                    aria-label="Send message"
+                    className="bg-[#A9212A] hover:bg-[#8E1B22] disabled:opacity-40 text-white p-2.5 rounded-xl transition-colors shrink-0 cursor-pointer"
+                  >
+                    <Send className="w-4 h-4" />
+                  </button>
+                </form>
+              )}
             </>
           )}
+
+          {/* Realtime Live Call Modal */}
+          <LiveCallOverlay
+            isOpen={isCallOpen}
+            onClose={() => setIsCallOpen(false)}
+            socket={socketRef.current}
+            sessionId={creds?.sessionId || 'guest-session'}
+            visitorName={visitorName || 'Valued Client'}
+          />
         </section>
       )}
 

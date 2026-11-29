@@ -1,18 +1,31 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { Phone, MessageCircle, Menu, X, Globe, ChevronDown } from 'lucide-react';
+import { Phone, MessageCircle, Menu, X, Globe, ChevronDown, Search } from 'lucide-react';
 import { useLanguage } from '../context/LanguageContext';
 import { stripArPrefix, toLocalizedPath } from '../seo/routeMeta';
 import { trackEvent } from '../utils/analytics';
 import { useSiteSettings } from '../context/SiteSettingsContext';
+import { GlobalSearch } from './GlobalSearch';
 
 export const Navbar: React.FC = () => {
   const { lang, setLang, t } = useLanguage();
   const { settings, telHref, buildWaHref } = useSiteSettings();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [servicesDropdown, setServicesDropdown] = useState(false);
+  const [isSearchOpen, setIsSearchOpen] = useState(false);
   const location = useLocation();
   const navigate = useNavigate();
+
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setIsSearchOpen((prev) => !prev);
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, []);
 
   const toggleLanguage = () => {
     const nextLang = lang === 'en' ? 'ar' : 'en';
@@ -210,6 +223,21 @@ export const Navbar: React.FC = () => {
 
           {/* Desktop Action Controls */}
           <div className="hidden lg:flex items-center gap-2.5 shrink-0">
+            {/* Global Search Button */}
+            <button
+              type="button"
+              onClick={() => setIsSearchOpen(true)}
+              className="flex items-center gap-2 bg-slate-100 hover:bg-slate-200/80 text-slate-600 hover:text-slate-900 px-3 py-2 rounded-lg text-xs font-semibold transition-colors border border-slate-200 whitespace-nowrap shrink-0 group cursor-pointer"
+              title={lang === 'ar' ? 'بحث المعدات والخدمات (Ctrl+K)' : 'Search machinery & services (Ctrl+K)'}
+              aria-label="Search machinery and services"
+            >
+              <Search className="w-3.5 h-3.5 text-slate-500 group-hover:text-[#A9212A] transition-colors" />
+              <span className="hidden xl:inline">{lang === 'ar' ? 'بحث المعدات...' : 'Search Fleet...'}</span>
+              <kbd className="hidden xl:inline-flex items-center px-1.5 py-0.2 text-[10px] font-mono text-slate-400 bg-white border border-slate-200 rounded">
+                ⌘K
+              </kbd>
+            </button>
+
             <button
               type="button"
               onClick={toggleLanguage}
@@ -229,14 +257,25 @@ export const Navbar: React.FC = () => {
           </div>
 
           {/* Mobile Controls */}
-          <div className="flex items-center gap-2 lg:hidden shrink-0">
+          <div className="flex items-center gap-1.5 sm:gap-2 lg:hidden shrink-0">
+            <button
+              type="button"
+              onClick={() => setIsSearchOpen(true)}
+              className="p-2 text-slate-700 hover:text-slate-900 bg-slate-100 border border-slate-200 rounded-lg min-h-[40px] min-w-[40px] flex items-center justify-center cursor-pointer"
+              aria-label="Search Fleet and Services"
+              title="Search"
+            >
+              <Search className="w-4 h-4 text-slate-600" />
+            </button>
+
             <button
               type="button"
               onClick={toggleLanguage}
-              className="bg-slate-100 text-slate-800 px-3 py-2 rounded-lg text-xs font-bold border border-slate-200 min-h-[40px]"
+              className="bg-slate-100 text-slate-800 px-2.5 sm:px-3 py-2 rounded-lg text-xs font-bold border border-slate-200 min-h-[40px]"
             >
               {lang === 'en' ? 'AR' : 'EN'}
             </button>
+
             <button
               type="button"
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
@@ -253,6 +292,23 @@ export const Navbar: React.FC = () => {
       {/* Mobile Drawer */}
       {mobileMenuOpen && (
         <div className="lg:hidden bg-white border-t border-slate-200 px-4 pt-3 pb-8 space-y-1 shadow-xl text-slate-900">
+          <button
+            type="button"
+            onClick={() => {
+              setMobileMenuOpen(false);
+              setIsSearchOpen(true);
+            }}
+            className="w-full flex items-center justify-between p-3 mb-2 rounded-xl bg-slate-50 border border-slate-200 text-slate-700 hover:text-[#A9212A] text-xs font-bold"
+          >
+            <div className="flex items-center gap-2">
+              <Search className="w-4 h-4 text-[#A9212A]" />
+              <span>{lang === 'ar' ? 'البحث عن رافعة أو خدمة...' : 'Search machinery or service...'}</span>
+            </div>
+            <span className="text-[10px] text-slate-400 bg-white border border-slate-200 px-1.5 py-0.5 rounded">
+              Search
+            </span>
+          </button>
+
           {[
             { to: linkTo('/'), label: t('home') },
             { to: linkTo('/forklift-rental/'), label: lang === 'ar' ? 'تأجير رافعات شوكية (1–10 طن)' : 'Forklift Rental (1–10 Ton)' },
@@ -294,6 +350,9 @@ export const Navbar: React.FC = () => {
           </div>
         </div>
       )}
+
+      {/* Global Quick Search Modal */}
+      <GlobalSearch isOpen={isSearchOpen} onClose={() => setIsSearchOpen(false)} />
     </header>
   );
 };

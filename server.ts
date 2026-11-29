@@ -47,7 +47,8 @@ app.use(
   })
 );
 app.use(compression({ threshold: 512 }));
-app.use(express.json({ limit: '100kb' }));
+app.use(express.json({ limit: '15mb' }));
+app.use(express.urlencoded({ extended: true, limit: '15mb' }));
 
 // Optional explicit origin allowlist for cross-origin API calls (no wildcard on auth routes)
 app.use('/api', (req, res, next) => {
@@ -1303,22 +1304,50 @@ async function persistAndBroadcastChatMessage(params: {
   sessionId: string;
   senderRole: 'visitor' | 'admin';
   senderName: string;
-  text: string;
+  text?: string;
   clientTempId?: string;
+  type?: 'text' | 'voice' | 'call_event';
+  audioData?: string;
+  audioDuration?: number;
+  callDuration?: number;
+  callStatus?: string;
 }) {
-  const { sessionId, senderRole, senderName, text, clientTempId } = params;
+  const {
+    sessionId,
+    senderRole,
+    senderName,
+    text,
+    clientTempId,
+    type = 'text',
+    audioData,
+    audioDuration,
+    callDuration,
+    callStatus
+  } = params;
   const session = await store.getChatSessionRaw(sessionId);
   if (!session) return null;
 
   const now = new Date().toISOString();
-  const message = {
+  const safeText = text || (type === 'voice' ? `🎙️ Voice message (${Math.round(audioDuration || 0)}s)` : '📞 Call event');
+  const message: any = {
     id: `msg-${Date.now()}-${crypto.randomBytes(3).toString('hex')}`,
     session_id: sessionId,
     sender_role: senderRole,
     sender_name: senderName,
-    text,
+    text: safeText,
+    type,
     created_at: now
   };
+
+  if (type === 'voice' && audioData) {
+    message.audio_data = audioData;
+    message.audio_duration = audioDuration || 0;
+  }
+
+  if (type === 'call_event') {
+    message.call_duration = callDuration || 0;
+    message.call_status = callStatus || 'completed';
+  }
 
   await store.addChatMessage(message);
 
@@ -1327,8 +1356,15 @@ async function persistAndBroadcastChatMessage(params: {
   const nextUnreadVisitor =
     senderRole === 'admin' ? Number(session.unread_visitor_count || 0) + 1 : 0;
 
+  const preview =
+    type === 'voice'
+      ? `🎙️ Voice message (${Math.round(audioDuration || 0)}s)`
+      : type === 'call_event'
+      ? `📞 Call (${callDuration ? `${Math.round(callDuration)}s` : callStatus || 'ended'})`
+      : safeText.slice(0, 120);
+
   const updatedSession = await store.updateChatSession(sessionId, {
-    last_message_preview: text.slice(0, 120),
+    last_message_preview: preview,
     last_message_at: now,
     status: 'open',
     unread_admin_count: nextUnreadAdmin,
@@ -1698,6 +1734,36 @@ app.post('/api/chat/message', writeLimiter, async (req, res) => {
   } catch (err) {
     console.error('Error sending chat message:', err);
     res.status(500).json({ error: 'Unable to send chat message.' });
+  }
+});
+
+app.post('/api/chat/voice', writeLimiter, async (req, res) => {
+  try {
+    const sessionId = cleanStr(req.body?.sessionId, 100);
+    const sessionToken = cleanStr(req.body?.sessionToken, 120);
+    const audioData = typeof req.body?.audioData === 'string' ? req.body.audioData : '';
+    const duration = Math.min(300, Math.max(1, Number(req.body?.duration || 0)));
+    const clientTempId = cleanStr(req.body?.clientTempId, 80);
+    if (!sessionId || !sessionToken || !audioData) {
+      return res.status(400).json({ error: 'Session ID, token, and audioData are required.' });
+    }
+    const session = await store.getChatSessionRaw(sessionId);
+    if (!session || !safeTimingEqual(sessionToken, String(session.session_token || ''))) {
+      return res.status(401).json({ error: 'Unauthorized chat session.' });
+    }
+    const result = await persistAndBroadcastChatMessage({
+      sessionId,
+      senderRole: 'visitor',
+      senderName: session.visitor_name || 'Client',
+      type: 'voice',
+      audioData,
+      audioDuration: duration,
+      clientTempId
+    });
+    res.status(201).json(result);
+  } catch (err) {
+    console.error('Error sending chat voice message:', err);
+    res.status(500).json({ error: 'Unable to send voice message.' });
   }
 });
 
@@ -2805,6 +2871,71 @@ function attachSocketServer(httpServer: http.Server) {
           clientTempId
         });
       });
+
+      socket.on('chat:voice', async (payload: { sessionId?: string; audioData?: string; duration?: number; clientTempId?: string }) => {
+        const sessionId = cleanStr(payload?.sessionId, 100);
+        const audioData = typeof payload?.audioData === 'string' ? payload.audioData : '';
+        const duration = Math.min(300, Math.max(1, Number(payload?.duration || 0)));
+        const clientTempId = cleanStr(payload?.clientTempId, 80);
+        if (!sessionId || !audioData) return;
+        await persistAndBroadcastChatMessage({
+          sessionId,
+          senderRole: 'admin',
+          senderName: socket.data.adminName || 'Nimra Yousif Dispatch',
+          type: 'voice',
+          audioData,
+          audioDuration: duration,
+          clientTempId
+        });
+      });
+
+      // Call Signaling (Admin)
+      socket.on('call:initiate', (payload: { sessionId?: string }) => {
+        const targetSessionId = cleanStr(payload?.sessionId, 100);
+        if (!targetSessionId || !io) return;
+        io.to(`chat:${targetSessionId}`).emit('call:incoming', {
+          sessionId: targetSessionId,
+          callerRole: 'admin',
+          callerName: socket.data.adminName || 'Nimra Yousif Dispatch',
+          timestamp: new Date().toISOString()
+        });
+      });
+
+      socket.on('call:offer', (payload: { sessionId?: string; sdp?: any }) => {
+        const targetSessionId = cleanStr(payload?.sessionId, 100);
+        if (!targetSessionId || !payload?.sdp) return;
+        socket.to(`chat:${targetSessionId}`).emit('call:offer', { sessionId: targetSessionId, sdp: payload.sdp });
+      });
+
+      socket.on('call:answer', (payload: { sessionId?: string; sdp?: any }) => {
+        const targetSessionId = cleanStr(payload?.sessionId, 100);
+        if (!targetSessionId || !payload?.sdp) return;
+        socket.to(`chat:${targetSessionId}`).emit('call:answer', { sessionId: targetSessionId, sdp: payload.sdp });
+      });
+
+      socket.on('call:ice_candidate', (payload: { sessionId?: string; candidate?: any }) => {
+        const targetSessionId = cleanStr(payload?.sessionId, 100);
+        if (!targetSessionId || !payload?.candidate) return;
+        socket.to(`chat:${targetSessionId}`).emit('call:ice_candidate', { sessionId: targetSessionId, candidate: payload.candidate });
+      });
+
+      socket.on('call:end', async (payload: { sessionId?: string; duration?: number; status?: string }) => {
+        const targetSessionId = cleanStr(payload?.sessionId, 100);
+        if (!targetSessionId || !io) return;
+        const duration = Math.max(0, Math.round(Number(payload?.duration || 0)));
+        const status = cleanStr(payload?.status, 30) || (duration > 0 ? 'completed' : 'ended');
+        io.to(`chat:${targetSessionId}`).emit('call:ended', { sessionId: targetSessionId, duration, status });
+        io.to('admin-room').emit('call:ended', { sessionId: targetSessionId, duration, status });
+        await persistAndBroadcastChatMessage({
+          sessionId: targetSessionId,
+          senderRole: 'admin',
+          senderName: 'Dispatch Call Desk',
+          text: duration > 0 ? `📞 Voice call completed (${duration}s)` : `📞 Voice call ended (${status})`,
+          type: 'call_event',
+          callDuration: duration,
+          callStatus: status
+        });
+      });
       return;
     }
 
@@ -2841,6 +2972,67 @@ function attachSocketServer(httpServer: http.Server) {
         senderName: socket.data.visitorName || 'Client',
         text,
         clientTempId
+      });
+    });
+
+    socket.on('chat:voice', async (payload: { audioData?: string; duration?: number; clientTempId?: string }) => {
+      const audioData = typeof payload?.audioData === 'string' ? payload.audioData : '';
+      const duration = Math.min(300, Math.max(1, Number(payload?.duration || 0)));
+      const clientTempId = cleanStr(payload?.clientTempId, 80);
+      if (!audioData) return;
+      await persistAndBroadcastChatMessage({
+        sessionId,
+        senderRole: 'visitor',
+        senderName: socket.data.visitorName || 'Client',
+        type: 'voice',
+        audioData,
+        audioDuration: duration,
+        clientTempId
+      });
+    });
+
+    // Call Signaling (Visitor)
+    socket.on('call:initiate', () => {
+      if (!io) return;
+      const callerInfo = {
+        sessionId,
+        callerRole: 'visitor',
+        callerName: socket.data.visitorName || 'Client',
+        timestamp: new Date().toISOString()
+      };
+      io.to('admin-room').emit('call:incoming', callerInfo);
+      io.to(`chat:${sessionId}`).emit('call:ringing', callerInfo);
+    });
+
+    socket.on('call:offer', (payload: { sdp?: any }) => {
+      if (!payload?.sdp) return;
+      socket.to('admin-room').emit('call:offer', { sessionId, sdp: payload.sdp });
+    });
+
+    socket.on('call:answer', (payload: { sdp?: any }) => {
+      if (!payload?.sdp) return;
+      socket.to('admin-room').emit('call:answer', { sessionId, sdp: payload.sdp });
+    });
+
+    socket.on('call:ice_candidate', (payload: { candidate?: any }) => {
+      if (!payload?.candidate) return;
+      socket.to('admin-room').emit('call:ice_candidate', { sessionId, candidate: payload.candidate });
+    });
+
+    socket.on('call:end', async (payload: { duration?: number; status?: string }) => {
+      if (!io) return;
+      const duration = Math.max(0, Math.round(Number(payload?.duration || 0)));
+      const status = cleanStr(payload?.status, 30) || (duration > 0 ? 'completed' : 'ended');
+      io.to(`chat:${sessionId}`).emit('call:ended', { sessionId, duration, status });
+      io.to('admin-room').emit('call:ended', { sessionId, duration, status });
+      await persistAndBroadcastChatMessage({
+        sessionId,
+        senderRole: 'visitor',
+        senderName: socket.data.visitorName || 'Client Call',
+        text: duration > 0 ? `📞 Voice call completed (${duration}s)` : `📞 Voice call ended (${status})`,
+        type: 'call_event',
+        callDuration: duration,
+        callStatus: status
       });
     });
 
