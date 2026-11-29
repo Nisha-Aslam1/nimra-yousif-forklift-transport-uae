@@ -178,8 +178,13 @@ export const Footer: React.FC = () => {
             <Link to={linkTo('/terms/')} className="hover:text-slate-900 transition-colors">
               Terms & Conditions
             </Link>
-            <a href="https://liftfleetuae.com/" className="text-amber-700 font-semibold hover:underline">
-              liftfleetuae.com
+            <a
+              href="https://www.ahsanali.bond/"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-[#A9212A] hover:underline font-semibold"
+            >
+              Developed by Ahsan Ali Wadani
             </a>
           </div>
         </div>
