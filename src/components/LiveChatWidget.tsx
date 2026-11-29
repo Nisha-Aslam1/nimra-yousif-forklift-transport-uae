@@ -41,9 +41,9 @@ interface StoredChatCreds {
 const CHAT_STORAGE_KEY = 'nimra_live_chat_session';
 
 const EMIRATES = [
-  'Sharjah',
   'Dubai',
   'Abu Dhabi',
+  'Sharjah',
   'Ajman',
   'Ras Al Khaimah',
   'Fujairah',
@@ -85,7 +85,7 @@ export const LiveChatWidget: React.FC = () => {
   // Pre-chat form state
   const [visitorName, setVisitorName] = useState('');
   const [visitorPhone, setVisitorPhone] = useState('');
-  const [emirate, setEmirate] = useState('Sharjah');
+  const [emirate, setEmirate] = useState('Dubai');
   const [equipmentInterest, setEquipmentInterest] = useState('Forklift Rental (1T–10T)');
   const [initialMessage, setInitialMessage] = useState('');
   const [starting, setStarting] = useState(false);
@@ -615,8 +615,8 @@ export const LiveChatWidget: React.FC = () => {
             <form onSubmit={handleStartChat} className="p-4 space-y-3.5 overflow-y-auto bg-slate-50/70">
               <div className="bg-white border border-slate-200 rounded-xl p-3 text-xs text-slate-600 leading-relaxed">
                 {isAr
-                  ? 'أدخل بياناتك للتواصل المباشر مع فريق العمليات لدينا في المنطقة الصناعية بالشارقة (8C67+WH2) بشأن تأجير الرافعات الشوكية أو الكرينات أو الصيانة.'
-                  : 'Chat live with our Sharjah Industrial Area (8C67+WH2) dispatch team for instant forklift, crane, or repair quotes.'}
+                  ? 'أدخل بياناتك للتواصل المباشر مع فريق العمليات لدينا بشأن تأجير الرافعات الشوكية أو الكرينات أو الصيانة.'
+                  : 'Chat live with our Dubai dispatch team for instant forklift, crane, or repair quotes.'}
               </div>
 
               {formError && (
@@ -703,8 +703,8 @@ export const LiveChatWidget: React.FC = () => {
                   onChange={(e) => setInitialMessage(e.target.value)}
                   placeholder={
                     isAr
-                      ? 'مثال: نحتاج رافعة شوكية 7 طن لمدة شهر في المنطقة الصناعية بالشارقة...'
-                      : 'e.g. Need a 7 Ton forklift in Sharjah Industrial Area for 1 month...'
+                      ? 'مثال: نحتاج رافعة شوكية 7 طن لمدة شهر في القصيص...'
+                      : 'e.g. Need a 7 Ton forklift in Al Qusais for 1 month...'
                   }
                   className="w-full bg-white border border-slate-200 rounded-xl px-3.5 py-2 text-sm text-slate-900 focus:outline-none focus:border-[#A9212A] resize-none"
                 />
@@ -867,16 +867,17 @@ export const LiveChatWidget: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => handleStopRecording(false)}
+                      className="p-2 text-slate-500 hover:text-red-700 hover:bg-white rounded-lg transition-colors cursor-pointer"
                       title={isAr ? 'إلغاء' : 'Cancel'}
-                      className="p-1.5 rounded-lg bg-white hover:bg-slate-100 text-slate-600 border border-slate-200 transition-colors"
+                      aria-label="Cancel recording"
                     >
                       <Trash2 className="w-4 h-4" />
                     </button>
                     <button
                       type="button"
                       onClick={() => handleStopRecording(true)}
-                      title={isAr ? 'إرسال التسجيل' : 'Send Voice Note'}
-                      className="px-3 py-1.5 rounded-lg bg-red-600 hover:bg-red-700 text-white text-xs font-bold flex items-center gap-1 transition-colors"
+                      className="px-3 py-1.5 bg-[#A9212A] hover:bg-[#8E1B22] text-white rounded-lg text-xs font-bold flex items-center gap-1.5 shadow-xs cursor-pointer"
+                      title={isAr ? 'إرسال الرسالة الصوتية' : 'Send voice message'}
                     >
                       <Send className="w-3.5 h-3.5" />
                       <span>{isAr ? 'إرسال' : 'Send'}</span>
@@ -886,29 +887,31 @@ export const LiveChatWidget: React.FC = () => {
               ) : (
                 <form
                   onSubmit={handleSend}
-                  className="p-2.5 bg-white border-t border-slate-200 flex items-center gap-1.5"
+                  className="p-2.5 bg-white border-t border-slate-200 flex items-center gap-2"
                 >
-                  <button
-                    type="button"
-                    onClick={handleStartRecording}
-                    title={isAr ? 'تسجيل رسالة صوتية' : 'Record Voice Note'}
-                    aria-label="Record Voice Note"
-                    className="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 transition-colors shrink-0 cursor-pointer"
-                  >
-                    <Mic className="w-4 h-4" />
-                  </button>
                   <input
                     type="text"
                     value={draft}
                     onChange={(e) => handleDraftChange(e.target.value)}
-                    placeholder={isAr ? 'اكتب رسالتك...' : 'Type your message...'}
-                    className="flex-1 bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2 text-sm text-slate-900 focus:outline-none focus:border-[#A9212A] focus:bg-white"
+                    placeholder={isAr ? 'اكتب رسالتك أو سجل صوتاً...' : 'Type message or record voice...'}
+                    className="flex-1 bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm text-slate-900 focus:outline-none focus:border-[#A9212A] focus:bg-white"
                   />
+
+                  <button
+                    type="button"
+                    onClick={handleStartRecording}
+                    title={isAr ? 'تسجيل رسالة صوتية' : 'Record voice note'}
+                    aria-label="Record voice note"
+                    className="bg-slate-100 hover:bg-slate-200 text-slate-700 hover:text-[#A9212A] p-2.5 rounded-xl transition-colors shrink-0 border border-slate-200 cursor-pointer"
+                  >
+                    <Mic className="w-4 h-4" />
+                  </button>
+
                   <button
                     type="submit"
                     disabled={!draft.trim()}
                     aria-label="Send message"
-                    className="p-2.5 rounded-xl bg-[#A9212A] hover:bg-[#8E1B22] disabled:opacity-40 text-white transition-colors shrink-0"
+                    className="bg-[#A9212A] hover:bg-[#8E1B22] disabled:opacity-40 text-white p-2.5 rounded-xl transition-colors shrink-0 cursor-pointer"
                   >
                     <Send className="w-4 h-4" />
                   </button>
@@ -916,40 +919,48 @@ export const LiveChatWidget: React.FC = () => {
               )}
             </>
           )}
+
+          {/* Realtime Live Call Modal (sirf real session + connected socket ke saath) */}
+          {creds && (
+            <LiveCallOverlay
+              isOpen={isCallOpen}
+              onClose={() => setIsCallOpen(false)}
+              socket={socketRef.current}
+              sessionId={creds.sessionId}
+              visitorName={visitorName || 'Valued Client'}
+            />
+          )}
         </section>
       )}
 
-      {/* Live WebRTC Voice Call Overlay */}
-      {creds && isCallOpen && (
-        <LiveCallOverlay
-          role="visitor"
-          sessionId={creds.sessionId}
-          socket={socketRef.current}
-          peerName={isAr ? 'فريق العمليات – نمرة يوسف' : 'FORKLIFT Dispatch'}
-          isAr={isAr}
-          onClose={() => setIsCallOpen(false)}
-        />
-      )}
-
-     {/* Floating Circle Toggle Button (Top) */}
-      <button
-        type="button"
-        onClick={() => setIsOpen((o) => !o)}
-        aria-label="Toggle live dispatch chat"
-        title={isOpen ? (isAr ? 'إغلاق' : 'Close') : isAr ? 'محادثة فورية' : 'Live Chat'}
-        className="fixed bottom-24 right-5 z-50 w-14 h-14 rounded-full bg-[#A9212A] hover:bg-[#8E1B22] text-white shadow-xl flex items-center justify-center transition-transform active:scale-95 border border-white/15 cursor-pointer"
+      {/* Floating Launcher Button */}
+      <aside
+        aria-label="Live Chat Support"
+        dir="ltr"
+        className="fixed bottom-16 md:bottom-20 right-4 md:right-5 z-50 group"
       >
-        {isOpen ? (
-          <X className="w-6 h-6" />
-        ) : (
-          <span className="relative flex items-center justify-center">
-            <MessageSquareText className="w-6 h-6 text-amber-300" />
-            {unreadCount > 0 && (
-              <span className="w-2.5 h-2.5 rounded-full bg-amber-400 ring-2 ring-[#A9212A] absolute -top-0.5 -right-0.5" />
-            )}
-          </span>
+        {!isOpen && (
+          <div
+            dir={isAr ? 'rtl' : 'ltr'}
+            className="absolute bottom-full right-0 mb-2 bg-slate-900 text-white text-xs font-medium px-3 py-1.5 rounded-lg shadow-md opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap pointer-events-none"
+          >
+            {isAr ? 'محادثة مباشرة 24/7' : 'Live Dispatch Chat'}
+          </div>
         )}
-      </button>
+        <button
+          type="button"
+          onClick={() => setIsOpen((v) => !v)}
+          aria-label={isOpen ? 'Close Live Chat' : 'Open Live Chat'}
+          className="relative bg-[#A9212A] hover:bg-[#8E1B22] text-white p-3.5 rounded-full shadow-lg flex items-center justify-center transition-all duration-200 hover:scale-105 focus:ring-4 focus:ring-red-200"
+        >
+          {isOpen ? <X className="w-6 h-6" /> : <MessageSquareText className="w-6 h-6" />}
+          {!isOpen && unreadCount > 0 && (
+            <span className="absolute -top-1 -right-1 min-w-5 h-5 px-1 rounded-full bg-slate-900 text-amber-300 text-[11px] font-bold flex items-center justify-center border-2 border-white">
+              {unreadCount}
+            </span>
+          )}
+        </button>
+      </aside>
     </div>
   );
 };
