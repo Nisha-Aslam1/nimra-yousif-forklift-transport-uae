@@ -298,17 +298,17 @@ export const Home: React.FC = () => {
                   to={linkTo('/contact/')}
                   className="inline-flex items-center gap-2 bg-slate-100 hover:bg-slate-200 text-slate-900 font-semibold px-6 py-3 rounded-xl text-sm border border-slate-200 transition-colors"
                 >
-                  <span>{isAr ? 'زيارة موقعنا في القصيص دبي' : 'Visit Al Qusais Office'}</span>
+                  <span>{isAr ? 'زيارة موقعنا في المنطقة الصناعية الشارقة' : 'Visit Sharjah Industrial Yard'}</span>
                 </Link>
               </div>
             </div>
 
-            {/* Service Area & Al Qusais Location Map */}
+            {/* Service Area & Sharjah Location Map */}
             <div className="lg:col-span-5 bg-slate-50 p-6 sm:p-7 rounded-2xl border border-slate-200 space-y-5">
               <div className="flex items-center gap-2.5 pb-3 border-b border-slate-200">
                 <MapPin className="w-5 h-5 text-[#A9212A]" />
                 <h3 className="text-lg font-extrabold text-slate-900 tracking-tight">
-                  {isAr ? 'القصيص الصناعية 4 — تغطية الإمارات' : 'Al Qusais Yard & UAE Coverage'}
+                  {isAr ? 'المنطقة الصناعية الشارقة (8C67+WH2) — تغطية الإمارات' : 'Sharjah Industrial Yard (8C67+WH2) & UAE Coverage'}
                 </h3>
               </div>
 
