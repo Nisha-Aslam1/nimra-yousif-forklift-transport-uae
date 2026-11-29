@@ -16,7 +16,7 @@ export const WhatsAppButton: React.FC = () => {
     <aside
       aria-label="WhatsApp Assistance"
       dir="ltr"
-      className="hidden md:block fixed bottom-5 right-5 z-50 group"
+      className="hidden md:block fixed bottom-24 right-5 z-50 group"
     >
       <div
         dir={isAr ? 'rtl' : 'ltr'}
@@ -31,7 +31,7 @@ export const WhatsAppButton: React.FC = () => {
         rel="noopener noreferrer"
         aria-label="Chat on WhatsApp"
         onClick={() => trackEvent('whatsapp_click', { location: 'floating_button' })}
-        className="bg-emerald-700 hover:bg-emerald-800 text-white p-3.5 rounded-full shadow-lg flex items-center justify-center transition-all duration-200 hover:scale-105 focus:ring-4 focus:ring-emerald-300"
+        className="w-14 h-14 bg-emerald-700 hover:bg-emerald-800 text-white rounded-full shadow-lg flex items-center justify-center transition-all duration-200 hover:scale-105 focus:ring-4 focus:ring-emerald-300"
       >
         <MessageCircle className="w-6 h-6 fill-current" />
       </a>
