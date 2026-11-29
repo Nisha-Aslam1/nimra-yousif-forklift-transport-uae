@@ -931,23 +931,21 @@ export const LiveChatWidget: React.FC = () => {
         />
       )}
 
-      {/* Floating Toggle Button */}
+     {/* Floating Circle Toggle Button */}
       <button
         type="button"
         onClick={() => setIsOpen((o) => !o)}
         aria-label="Toggle live dispatch chat"
-        className="fixed bottom-5 right-4 sm:right-5 z-50 bg-[#A9212A] hover:bg-[#8E1B22] text-white rounded-full shadow-xl px-4 py-3 flex items-center gap-2.5 transition-transform active:scale-95 border border-white/15"
+        title={isOpen ? (isAr ? 'إغلاق' : 'Close') : isAr ? 'محادثة فورية' : 'Live Chat'}
+        className="fixed bottom-5 right-4 sm:right-5 z-50 w-14 h-14 rounded-full bg-[#A9212A] hover:bg-[#8E1B22] text-white shadow-xl flex items-center justify-center transition-transform active:scale-95 border border-white/15 cursor-pointer"
       >
         {isOpen ? (
-          <X className="w-5 h-5" />
+          <X className="w-6 h-6" />
         ) : (
-          <MessageSquareText className="w-5 h-5 text-amber-300" />
+          <MessageSquareText className="w-6 h-6 text-amber-300" />
         )}
-        <span className="text-xs sm:text-sm font-bold tracking-wide">
-          {isOpen ? (isAr ? 'إغلاق' : 'Close') : isAr ? 'محادثة فورية' : 'Live Chat'}
-        </span>
         {!isOpen && unreadCount > 0 && (
-          <span className="bg-amber-400 text-slate-950 text-[11px] font-extrabold rounded-full min-w-[20px] h-5 px-1.5 flex items-center justify-center">
+          <span className="absolute -top-1 -right-1 bg-amber-400 text-slate-950 text-[10px] font-extrabold rounded-full min-w-[20px] h-5 px-1 flex items-center justify-center shadow-xs">
             {unreadCount}
           </span>
         )}
