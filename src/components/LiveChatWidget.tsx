@@ -11,10 +11,7 @@ import {
   RotateCcw,
   Headphones,
   Mic,
-  MicOff,
-  Trash2,
-  Radio,
-  Clock
+  Trash2
 } from 'lucide-react';
 import { useLanguage } from '../context/LanguageContext';
 import { useSiteSettings } from '../context/SiteSettingsContext';
@@ -104,6 +101,7 @@ export const LiveChatWidget: React.FC = () => {
 
   // Live Calling & Voice Notes state
   const [isCallOpen, setIsCallOpen] = useState(false);
+  const [pendingCall, setPendingCall] = useState(false);
   const [isRecording, setIsRecording] = useState(false);
   const [recordingSeconds, setRecordingSeconds] = useState(0);
 
@@ -115,6 +113,7 @@ export const LiveChatWidget: React.FC = () => {
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const audioChunksRef = useRef<Blob[]>([]);
   const recordIntervalRef = useRef<number | null>(null);
+  const recordingSecondsRef = useRef(0);
 
   useEffect(() => {
     return () => {
@@ -146,14 +145,16 @@ export const LiveChatWidget: React.FC = () => {
       recorder.start(100);
       setIsRecording(true);
       setRecordingSeconds(0);
+      recordingSecondsRef.current = 0;
       recordIntervalRef.current = window.setInterval(() => {
-        setRecordingSeconds((prev) => {
-          if (prev >= 60) {
-            handleStopRecording(true);
-            return 60;
-          }
-          return prev + 1;
-        });
+        recordingSecondsRef.current += 1;
+        if (recordingSecondsRef.current >= 60) {
+          recordingSecondsRef.current = 60;
+          setRecordingSeconds(60);
+          handleStopRecording(true);
+          return;
+        }
+        setRecordingSeconds(recordingSecondsRef.current);
       }, 1000);
     } catch (err) {
       console.error('Error starting audio recording:', err);
@@ -171,6 +172,8 @@ export const LiveChatWidget: React.FC = () => {
       return;
     }
 
+    const finalSeconds = recordingSecondsRef.current;
+
     rec.onstop = async () => {
       rec.stream.getTracks().forEach((t) => t.stop());
 
@@ -179,7 +182,7 @@ export const LiveChatWidget: React.FC = () => {
         const reader = new FileReader();
         reader.onloadend = async () => {
           const base64Audio = reader.result as string;
-          const duration = Math.max(1, recordingSeconds);
+          const duration = Math.max(1, finalSeconds);
           const clientTempId = `temp-${Date.now()}`;
           const optimisticMsg: ChatMessage = {
             id: clientTempId,
@@ -220,6 +223,7 @@ export const LiveChatWidget: React.FC = () => {
       }
       setIsRecording(false);
       setRecordingSeconds(0);
+      recordingSecondsRef.current = 0;
       mediaRecorderRef.current = null;
     };
 
@@ -366,8 +370,30 @@ export const LiveChatWidget: React.FC = () => {
     };
   }, [creds?.sessionId, creds?.sessionToken]);
 
-  const handleStartChat = async (e: React.FormEvent) => {
-    e.preventDefault();
+  // Call ko tab kholo jab socket sach mein connected ho (warna admin app ko request nahi jati)
+  useEffect(() => {
+    if (pendingCall && connected && socketRef.current?.connected) {
+      setPendingCall(false);
+      setIsCallOpen(true);
+    }
+  }, [pendingCall, connected]);
+
+  // Agar 12 second tak socket connect na ho to pending call cancel
+  useEffect(() => {
+    if (!pendingCall) return;
+    const t = window.setTimeout(() => {
+      setPendingCall(false);
+      setFormError(
+        isAr
+          ? 'تعذر الاتصال بخادم العمليات. حاول مرة أخرى.'
+          : 'Could not reach the dispatch server. Please try again.'
+      );
+    }, 12000);
+    return () => window.clearTimeout(t);
+  }, [pendingCall, isAr]);
+
+  // Chat session create karta hai. true = session ban gaya
+  const startSession = async (): Promise<boolean> => {
     setFormError('');
 
     if (!visitorName.trim() || !visitorPhone.trim()) {
@@ -376,7 +402,7 @@ export const LiveChatWidget: React.FC = () => {
           ? 'يرجى إدخال الاسم ورقم الهاتف لبدء المحادثة المباشرة.'
           : 'Please enter your name and phone / WhatsApp number.'
       );
-      return;
+      return false;
     }
 
     setStarting(true);
@@ -406,10 +432,33 @@ export const LiveChatWidget: React.FC = () => {
       setSessionStatus('open');
       setInitialMessage('');
       setCreds(nextCreds);
+      return true;
     } catch (err: any) {
       setFormError(err.message || 'Connection error. Please try again.');
+      return false;
     } finally {
       setStarting(false);
+    }
+  };
+
+  const handleStartChat = async (e: React.FormEvent) => {
+    e.preventDefault();
+    await startSession();
+  };
+
+  // Voice call button: pehle real chat session + connected socket zaroori hai
+  const openCall = async () => {
+    setFormError('');
+    if (!creds) {
+      const ok = await startSession();
+      if (!ok) return;
+      setPendingCall(true);
+      return;
+    }
+    if (socketRef.current?.connected) {
+      setIsCallOpen(true);
+    } else {
+      setPendingCall(true);
     }
   };
 
@@ -479,6 +528,8 @@ export const LiveChatWidget: React.FC = () => {
     setMessages([]);
     setSessionStatus('open');
     setAdminTyping(false);
+    setIsCallOpen(false);
+    setPendingCall(false);
   };
 
   const topics = isAr ? QUICK_TOPICS_AR : QUICK_TOPICS_EN;
@@ -528,10 +579,11 @@ export const LiveChatWidget: React.FC = () => {
             <div className="flex items-center gap-1.5 shrink-0">
               <button
                 type="button"
-                onClick={() => setIsCallOpen(true)}
+                onClick={openCall}
+                disabled={starting || pendingCall}
                 title={isAr ? 'بدء اتصال صوتي مباشر' : 'Start Live Voice Call'}
                 aria-label="Start Live Voice Call"
-                className="px-2 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white transition-colors flex items-center gap-1.5 text-xs font-bold shadow-xs cursor-pointer"
+                className="px-2 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 disabled:opacity-60 text-white transition-colors flex items-center gap-1.5 text-xs font-bold shadow-xs cursor-pointer"
               >
                 <PhoneCall className="w-3.5 h-3.5 animate-pulse" />
                 <span className="hidden sm:inline text-[11px]">{isAr ? 'اتصال مباشر' : 'Voice Call'}</span>
@@ -678,8 +730,9 @@ export const LiveChatWidget: React.FC = () => {
               <div className="pt-1">
                 <button
                   type="button"
-                  onClick={() => setIsCallOpen(true)}
-                  className="w-full bg-emerald-700 hover:bg-emerald-800 text-white font-semibold py-2.5 rounded-xl text-xs shadow-xs transition-colors flex items-center justify-center gap-2 cursor-pointer"
+                  onClick={openCall}
+                  disabled={starting || pendingCall}
+                  className="w-full bg-emerald-700 hover:bg-emerald-800 disabled:opacity-60 text-white font-semibold py-2.5 rounded-xl text-xs shadow-xs transition-colors flex items-center justify-center gap-2 cursor-pointer"
                 >
                   <PhoneCall className="w-3.5 h-3.5 animate-pulse" />
                   <span>{isAr ? 'اتصال صوتي فوري مع العمليات' : 'Start Instant Voice Call 24/7'}</span>
@@ -700,6 +753,12 @@ export const LiveChatWidget: React.FC = () => {
             <>
               {/* Messages Feed */}
               <div className="flex-1 p-4 space-y-3 overflow-y-auto bg-slate-50 min-h-[260px]">
+                {formError && (
+                  <div className="bg-red-50 border border-red-200 text-red-800 text-xs px-3 py-2 rounded-xl">
+                    {formError}
+                  </div>
+                )}
+
                 {messages.map((msg) => {
                   const isVisitor = msg.sender_role === 'visitor';
                   return (
@@ -838,7 +897,6 @@ export const LiveChatWidget: React.FC = () => {
                     className="flex-1 bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm text-slate-900 focus:outline-none focus:border-[#A9212A] focus:bg-white"
                   />
 
-                  {/* Microphone Voice Note Trigger Button */}
                   <button
                     type="button"
                     onClick={handleStartRecording}
@@ -862,18 +920,20 @@ export const LiveChatWidget: React.FC = () => {
             </>
           )}
 
-          {/* Realtime Live Call Modal */}
-          <LiveCallOverlay
-            isOpen={isCallOpen}
-            onClose={() => setIsCallOpen(false)}
-            socket={socketRef.current}
-            sessionId={creds?.sessionId || 'guest-session'}
-            visitorName={visitorName || 'Valued Client'}
-          />
+          {/* Realtime Live Call Modal (sirf real session + connected socket ke saath) */}
+          {creds && (
+            <LiveCallOverlay
+              isOpen={isCallOpen}
+              onClose={() => setIsCallOpen(false)}
+              socket={socketRef.current}
+              sessionId={creds.sessionId}
+              visitorName={visitorName || 'Valued Client'}
+            />
+          )}
         </section>
       )}
 
-      {/* Floating Launcher Button (stacked neatly above WhatsApp button) */}
+      {/* Floating Launcher Button */}
       <aside
         aria-label="Live Chat Support"
         dir="ltr"
