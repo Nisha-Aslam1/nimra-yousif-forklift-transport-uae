@@ -17,58 +17,74 @@ export const Home: React.FC = () => {
   const addressDisplay = isAr ? settings.address_ar : settings.address_en;
 
   const emirates = [
-    { name: isAr ? 'دبي' : 'Dubai', desc: isAr ? 'القصيص الصناعية 4، جافزا، القوز والمحيصنة' : 'Al Qusais Industrial Area 4, JAFZA, Al Quoz, DIP & Muhaisnah' },
-    { name: isAr ? 'الشارقة' : 'Sharjah', desc: isAr ? 'المناطق الصناعية 1–18، الصجعة والحمرية' : 'Industrial Areas 1–18, Sajaa & Hamriyah Port' },
-    { name: isAr ? 'عجمان' : 'Ajman', desc: isAr ? 'المنطقة الصناعية والمنطقة الحرة' : 'Ajman Industrial Area & Free Zone' },
-    { name: isAr ? 'أبوظبي والعين' : 'Abu Dhabi & Al Ain', desc: isAr ? 'مصفح، كيزاد، إيكاد والعين الصناعية' : 'Mussafah, ICAD, KIZAD & Al Ain Industrial City' },
-    { name: isAr ? 'الإمارات الشمالية والشرقية' : 'RAK, UAQ & Fujairah', desc: isAr ? 'جميع المناطق اللوجستية والموانئ' : 'Port of Fujairah, RAK Maritime & UAQ Zones' }
+    {
+      name: isAr ? 'الشارقة' : 'Sharjah',
+      desc: isAr
+        ? 'المنطقة الصناعية (8C67+WH2)، المناطق الصناعية 1–18، الصجعة والحمرية'
+        : 'Industrial Area (8C67+WH2), Industrial Areas 1–18, Sajaa & Hamriyah Port'
+    },
+    {
+      name: isAr ? 'دبي' : 'Dubai',
+      desc: isAr ? 'القصيص، جافزا، القوز، دبي للاستثمار والمحيصنة' : 'Al Qusais, JAFZA, Al Quoz, DIP & Muhaisnah'
+    },
+    {
+      name: isAr ? 'عجمان' : 'Ajman',
+      desc: isAr ? 'المنطقة الصناعية والمنطقة الحرة' : 'Ajman Industrial Area & Free Zone'
+    },
+    {
+      name: isAr ? 'أبوظبي والعين' : 'Abu Dhabi & Al Ain',
+      desc: isAr ? 'مصفح، كيزاد، إيكاد والعين الصناعية' : 'Mussafah, ICAD, KIZAD & Al Ain Industrial City'
+    },
+    {
+      name: isAr ? 'الإمارات الشمالية والشرقية' : 'RAK, UAQ & Fujairah',
+      desc: isAr ? 'جميع المناطق اللوجستية والموانئ' : 'Port of Fujairah, RAK Maritime & UAQ Zones' }
   ];
 
   const categories = [
     {
-      title: isAr ? 'تأجير رافعات شوكية في دبي (1–10 طن)' : 'Forklift Rental in Dubai (1–10 Ton)',
+      title: isAr ? 'تأجير رافعات شوكية في الشارقة والإمارات (1–10 طن)' : 'Forklift Rental in Sharjah & UAE (1–10 Ton)',
       meta: isAr ? '1 – 10 طن · ديزل وكهرباء' : '1–10 Ton · Daily, Weekly & Monthly',
       desc: isAr
-        ? 'تأجير رافعة شوكية في دبي من 1 إلى 10 طن (3 و5 و7 و10 طن) للمستودعات والمصانع والمواقع مع مشغل أو بدون.'
-        : 'Forklift for rent in Dubai spanning 1 to 10 ton capacities (3T, 5T, 7T & 10T) for warehouses, factories, and construction sites.',
+        ? 'تأجير رافعة شوكية من 1 إلى 10 طن (3 و5 و7 و10 طن) للمستودعات والمصانع والمواقع في الشارقة ودبي وجميع الإمارات مع مشغل أو بدون.'
+        : 'Forklift for rent across Sharjah, Dubai, and the UAE spanning 1 to 10 ton capacities (3T, 5T, 7T & 10T) for warehouses, factories, and construction sites.',
       image: '/images/fleet/5-ton-forklift-for-rent-dubai.webp',
-      alt: isAr ? 'رافعة شوكية ديزل للإيجار في دبي من 1 إلى 10 طن' : '5 ton diesel forklift for rent in Dubai from Nimra Yousif',
+      alt: isAr ? 'رافعة شوكية ديزل للإيجار من 1 إلى 10 طن' : '5 ton diesel forklift for rent from Nimra Yousif',
       link: linkTo('/forklift-rental/'),
-      exploreLabel: isAr ? 'استكشف تأجير الرافعات الشوكية' : 'Explore Forklift Rental in Dubai',
+      exploreLabel: isAr ? 'استكشف تأجير الرافعات الشوكية' : 'Explore Forklift Rental',
       quoteLink: linkTo('/get-a-quote/?category=forklifts')
     },
     {
-      title: isAr ? 'تأجير ونش وكرين بيك أب في دبي (2–10 طن)' : 'Pickup Crane Rental Dubai (2–10 Ton)',
+      title: isAr ? 'تأجير ونش وكرين بيك أب في الشارقة والإمارات (2–10 طن)' : 'Pickup Crane Rental Sharjah & UAE (2–10 Ton)',
       meta: isAr ? 'ونش بيك أب 2–10 طن · هياب' : 'Hiab & Crane Truck · 2–10 Ton',
       desc: isAr
-        ? 'خدمة ونش وكرين بيك أب من 2 إلى 10 طن لتحميل وتنزيل البضائع والمعدات في دبي والشارقة والإمارات.'
-        : 'Hire a 2–10 ton pickup crane (Hiab crane truck) in Dubai with experienced operators for loading, unloading, and site lifting.',
+        ? 'خدمة ونش وكرين بيك أب من 2 إلى 10 طن لتحميل وتنزيل البضائع والمعدات في الشارقة ودبي وجميع إمارات الدولة.'
+        : 'Hire a 2–10 ton pickup crane (Hiab crane truck) across Sharjah, Dubai, and the UAE with experienced operators for loading, unloading, and site lifting.',
       image: '/images/fleet/3-ton-pickup-crane-rental-dubai.webp',
-      alt: isAr ? 'ونش كرين بيك أب 3 طن لرفع وتحميل المعدات في دبي' : '3 ton pickup crane lifting cargo at a site in Al Qusais, Dubai',
+      alt: isAr ? 'ونش كرين بيك أب 3 طن لرفع وتحميل المعدات في المنطقة الصناعية بالشارقة' : '3 ton pickup crane lifting cargo in Industrial Area, Sharjah',
       link: linkTo('/pickup-crane-rental/'),
       exploreLabel: isAr ? 'استكشف تأجير ونش بيك أب' : 'Explore Pickup Crane Rental',
       quoteLink: linkTo('/get-a-quote/?category=cranes')
     },
     {
-      title: isAr ? 'صيانة وإصلاح الرافعات الشوكية' : 'Forklift Repair & Maintenance Dubai',
-      meta: isAr ? 'ورشة القصيص وخدمة ميدانية' : 'Al Qusais Workshop & On-Site Service',
+      title: isAr ? 'صيانة وإصلاح الرافعات الشوكية' : 'Forklift Repair & Maintenance UAE',
+      meta: isAr ? 'ورشة الشارقة وخدمة ميدانية' : 'Sharjah Workshop & On-Site Service',
       desc: isAr
         ? 'فحص وصيانة المحركات والأنظمة الهيدروليكية والكهربائية وعقود الصيانة السنوية لجميع الرافعات الشوكية.'
         : 'Experienced forklift technicians for engine, hydraulic, and electrical faults, breakdown repair, and annual maintenance contracts.',
       image: '/images/fleet/forklift-repair-maintenance-dubai.webp',
-      alt: isAr ? 'فني صيانة يقوم بإصلاح النظام الهيدروليكي لرافعة شوكية في دبي' : 'Technician repairing a forklift hydraulic system in Dubai',
+      alt: isAr ? 'فني صيانة يقوم بإصلاح النظام الهيدروليكي لرافعة شوكية' : 'Technician repairing a forklift hydraulic system',
       link: linkTo('/forklift-repair-maintenance/'),
-      exploreLabel: isAr ? 'خدمات صيانة الرافعات الشوكية' : 'Explore Forklift Repair in Dubai',
+      exploreLabel: isAr ? 'خدمات صيانة الرافعات الشوكية' : 'Explore Forklift Repair',
       quoteLink: linkTo('/get-a-quote/?category=repair')
     },
     {
-      title: isAr ? 'رافعات شوكية مستعملة للبيع والشراء' : 'Used Forklift Buy & Sell Dubai',
+      title: isAr ? 'رافعات شوكية مستعملة للبيع والشراء' : 'Used Forklift Buy & Sell UAE',
       meta: isAr ? 'موديلات 1–10 طن مفحوصة' : 'Inspected 1–10 Ton Models',
       desc: isAr
-        ? 'بيع وشراء الرافعات الشوكية المستعملة المفحوصة من 1 إلى 10 طن في دبي والإمارات بحالة واضحة وأسعار عادلة.'
-        : 'Buy inspected used forklifts or sell your surplus 1–10 ton forklift in Dubai and across the UAE with transparent valuation.',
+        ? 'بيع وشراء الرافعات الشوكية المستعملة المفحوصة من 1 إلى 10 طن في الشارقة وجميع الإمارات بحالة واضحة وأسعار عادلة.'
+        : 'Buy inspected used forklifts or sell your surplus 1–10 ton forklift in Sharjah and across the UAE with transparent valuation.',
       image: '/images/fleet/used-forklift-for-sale-dubai.webp',
-      alt: isAr ? 'رافعة شوكية مستعملة للبيع في دبي' : 'Used forklift for sale in Dubai at Nimra Yousif yard',
+      alt: isAr ? 'رافعة شوكية مستعملة للبيع في ساحة نمرة يوسف بالشارقة' : 'Used forklift for sale at Nimra Yousif Sharjah yard',
       link: linkTo('/used-forklifts/'),
       exploreLabel: isAr ? 'بيع وشراء الرافعات المستعملة' : 'Explore Used Forklifts for Sale',
       quoteLink: linkTo('/get-a-quote/?category=buy-sell')
@@ -88,20 +104,20 @@ export const Home: React.FC = () => {
             <div className="lg:col-span-7 space-y-6 order-2 lg:order-1 text-center lg:text-left">
               <p className="text-amber-700 font-bold tracking-wider uppercase text-xs sm:text-sm">
                 {isAr
-                  ? 'نمرة يوسف للرافعات الشوكية — القصيص دبي منذ عام 2000 · 24/7'
-                  : 'Nimra Yousif Forklift — Al Qusais Industrial Area 4, Dubai · Since 2000'}
+                  ? 'نمرة يوسف للرافعات الشوكية — المنطقة الصناعية الشارقة (8C67+WH2) · منذ عام 2000 · 24/7'
+                  : 'Nimra Yousif Forklift — Industrial Area, Sharjah (8C67+WH2) · Since 2000'}
               </p>
 
               <h1 className="text-3xl sm:text-5xl lg:text-[3.25rem] font-extrabold tracking-tight text-slate-900 leading-[1.12] max-w-2xl mx-auto lg:mx-0 text-balance">
                 {isAr
-                  ? 'تأجير وصيانة وبيع الرافعات الشوكية في دبي'
-                  : 'Forklift Rental, Repair & Used Sales in Dubai'}
+                  ? 'تأجير وصيانة وبيع الرافعات الشوكية في الشارقة والإمارات'
+                  : 'Forklift Rental, Repair & Used Sales in Sharjah & UAE'}
               </h1>
 
               <p className="text-base sm:text-lg text-slate-600 font-normal leading-relaxed max-w-xl mx-auto lg:mx-0">
                 {isAr
-                  ? 'نقدم خدمة تأجير رافعات شوكية دبي من 1 إلى 10 طن، صيانة رافعات شوكية، رافعات شوكية مستعملة للبيع، ونش كرين بيك أب 2–10 طن، بوبكات، تلي هاندلر، بوم ليفت وونش ريكفري 24 ساعة في جميع الإمارات منذ عام 2000.'
-                  : 'Operating from Al Qusais, Dubai since 2000, Nimra Yousif provides dependable forklift rental in Dubai (1–10 ton), forklift services across the UAE, forklift repair, used forklift for sale inventory, 2–10 ton pickup crane rental, Bobcat, telehandler, boom lift and 24/7 vehicle recovery.'}
+                  ? 'نقدم خدمة تأجير رافعات شوكية من 1 إلى 10 طن، صيانة رافعات شوكية، رافعات شوكية مستعملة للبيع، ونش كرين بيك أب 2–10 طن، بوبكات، تلي هاندلر، بوم ليفت وونش ريكفري 24 ساعة من المنطقة الصناعية بالشارقة (8C67+WH2) في جميع الإمارات منذ عام 2000.'
+                  : 'Operating from Industrial Area, Sharjah (8C67+WH2) since 2000, Nimra Yousif provides dependable forklift rental (1–10 ton), forklift services across the UAE, forklift repair, used forklift for sale inventory, 2–10 ton pickup crane rental, Bobcat, telehandler, boom lift and 24/7 vehicle recovery.'}
               </p>
 
               <div className="flex flex-wrap items-center justify-center lg:justify-start gap-3.5 pt-2">
@@ -152,7 +168,7 @@ export const Home: React.FC = () => {
               </div>
               <div>
                 <p className="font-bold text-sm text-slate-900">1–10 Ton Range</p>
-                <p className="text-xs text-slate-600 mt-0.5">Forklifts, Cranes & Recovery</p>
+                <p className="text-xs text-slate-600 mt-0.5">Forklifts, Cranes &amp; Recovery</p>
               </div>
             </div>
 
@@ -162,7 +178,7 @@ export const Home: React.FC = () => {
               </div>
               <div>
                 <p className="font-bold text-sm text-slate-900">Available 24/7</p>
-                <p className="text-xs text-slate-600 mt-0.5">Day & night site support</p>
+                <p className="text-xs text-slate-600 mt-0.5">Day &amp; night site support</p>
               </div>
             </div>
 
@@ -171,8 +187,8 @@ export const Home: React.FC = () => {
                 <MapPin className="w-5 h-5" />
               </div>
               <div>
-                <p className="font-bold text-sm text-slate-900">Dubai & UAE</p>
-                <p className="text-xs text-slate-600 mt-0.5">Sharjah, Ajman & Abu Dhabi</p>
+                <p className="font-bold text-sm text-slate-900">Sharjah &amp; UAE</p>
+                <p className="text-xs text-slate-600 mt-0.5">Dubai, Ajman &amp; Abu Dhabi</p>
               </div>
             </div>
           </div>
@@ -189,8 +205,8 @@ export const Home: React.FC = () => {
               </span>
               <h2 className="text-3xl sm:text-4xl font-extrabold text-slate-900 tracking-tight text-balance">
                 {isAr
-                  ? 'تأجير رافعات شوكية، ونش بيك أب، صيانة وبيع مستعمل في دبي'
-                  : 'Forklift Rental Dubai, Pickup Cranes, Repair & Used Sales'}
+                  ? 'تأجير رافعات شوكية، ونش بيك أب، صيانة وبيع مستعمل في الشارقة والإمارات'
+                  : 'Forklift Rental Sharjah & UAE, Pickup Cranes, Repair & Used Sales'}
               </h2>
             </div>
             <Link
@@ -238,22 +254,22 @@ export const Home: React.FC = () => {
         </div>
       </section>
 
-      {/* Support Equipment, Recovery & Al Qusais Yard Map */}
+      {/* Support Equipment, Recovery & Sharjah Yard Map */}
       <section className="py-16 lg:py-22 bg-white border-t border-slate-200">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-start">
             <div className="lg:col-span-7 space-y-6">
               <div className="space-y-3">
                 <span className="text-amber-700 font-bold uppercase tracking-widest text-xs">
-                  Al Qusais Industrial Area 4 · Dubai
+                  {isAr ? 'المنطقة الصناعية · الشارقة (8C67+WH2)' : 'Industrial Area · Sharjah (8C67+WH2)'}
                 </span>
                 <h2 className="text-3xl sm:text-4xl font-extrabold text-slate-900 tracking-tight">
                   {isAr ? 'معدات المواقع والريكفري على مدار 24 ساعة في الإمارات' : 'Site Support Equipment & 24/7 Vehicle Recovery UAE'}
                 </h2>
                 <p className="text-slate-600 text-base leading-relaxed">
                   {isAr
-                    ? 'بالإضافة إلى تأجير وصيانة الرافعات الشوكية في دبي، نوفر بوبكات، تلي هاندلر (بوم لودر)، بوم ليفت، ومقطورات نقل وريكفري بقدرة 3 إلى 10 طن للمستودعات وشركات المقاولات والمصانع.'
-                    : 'Alongside our core Al Qusais forklift yard and workshop, we supply Bobcat skid steers, telehandlers (boom loaders), aerial boom lifts, and 3–10 ton heavy vehicle and machinery recovery trailers across Dubai, Sharjah, Ajman, and Abu Dhabi.'}
+                    ? 'بالإضافة إلى تأجير وصيانة الرافعات الشوكية من المنطقة الصناعية بالشارقة (8C67+WH2)، نوفر بوبكات، تلي هاندلر (بوم لودر)، بوم ليفت، ومقطورات نقل وريكفري بقدرة 3 إلى 10 طن للمستودعات وشركات المقاولات والمصانع.'
+                    : 'Alongside our core Sharjah Industrial Area (8C67+WH2) forklift yard and workshop, we supply Bobcat skid steers, telehandlers (boom loaders), aerial boom lifts, and 3–10 ton heavy vehicle and machinery recovery trailers across Sharjah, Dubai, Ajman, and Abu Dhabi.'}
                 </p>
               </div>
 
@@ -323,8 +339,9 @@ export const Home: React.FC = () => {
 
               <div className="rounded-xl overflow-hidden border border-slate-200 bg-slate-100">
                 <LazyGoogleMap
-                  title="Nimra Yousif Forklift Al Qusais Industrial Area 4 Dubai Map"
-                  embedSrc="https://www.google.com/maps?q=25.276987,55.396557&z=14&output=embed"
+                  title="Nimra Yousif Forklift Industrial Area Sharjah (8C67+WH2) Map"
+                  embedSrc="https://www.google.com/maps?q=25.312312,55.413938&z=16&output=embed"
+                  externalHref="https://maps.google.com/?q=25.312312,55.413938"
                   heightClass="h-44"
                   isAr={isAr}
                 />
@@ -376,7 +393,7 @@ export const Home: React.FC = () => {
           <h2 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-slate-900">{t('needHelp')}</h2>
           <p className="text-slate-600 text-base max-w-xl mx-auto leading-relaxed">
             {isAr
-              ? `اتصل على ${settings.phone} أو اطلب عرض سعر لرافعات شوكية 1–10 طن، ونش بيك أب، صيانة أو ريكفري في دبي والإمارات.`
+              ? `اتصل على ${settings.phone} أو اطلب عرض سعر لرافعات شوكية 1–10 طن، ونش بيك أب، صيانة أو ريكفري في الشارقة وجميع الإمارات.`
               : `Call ${settings.phone} or request a quote online for 1–10 ton forklifts, 2–10 ton pickup cranes, repairs, used sales, or 24/7 recovery.`}
           </p>
           <div className="flex flex-wrap items-center justify-center gap-4 pt-2">
