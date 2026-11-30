@@ -84,7 +84,7 @@ export const SEO: React.FC = () => {
     let description: string;
     let imagePath = '/images/nimra-yousif-forklift-og.png';
     let imageAlt = 'Nimra Yousif Forklift logo and 1–10 ton lifting equipment in Dubai, UAE';
-    let robots = 'index, follow, max-image-preview:large';
+    let robots = 'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1';
     let finalEnPath = basePath;
     let finalArPath = basePath === '/' ? '/ar/' : `/ar${basePath}`;
     let finalCanonicalPath = canonicalPath;
@@ -107,7 +107,9 @@ export const SEO: React.FC = () => {
         158
       );
       imagePath = machineryItem.main_image || imagePath;
-      imageAlt = `${machineryItem.name_en} for rent in Dubai - Nimra Yousif`;
+      imageAlt = isAr
+        ? `${machineryItem.name_ar || machineryItem.name_en} (${machineryItem.capacity || ''}) للإيجار في الشارقة ودبي - نمرة يوسف`
+        : `${machineryItem.name_en}${machineryItem.capacity ? ` (${machineryItem.capacity})` : ''} for rent in Sharjah & Dubai - Nimra Yousif`;
     } else {
       const seo = knownStatic || ROUTE_SEO_MAP['/fleet/'];
       title = isAr ? seo.titleAr : seo.titleEn;
@@ -123,6 +125,9 @@ export const SEO: React.FC = () => {
     const arUrl = `${origin}${finalArPath}`;
     const canonicalUrl = `${origin}${finalCanonicalPath}`;
     const imageUrl = imagePath.startsWith('http') ? imagePath : `${origin}${imagePath}`;
+    const lowerImg = imageUrl.toLowerCase();
+    const imageMime = lowerImg.endsWith('.png') ? 'image/png' : lowerImg.endsWith('.webp') ? 'image/webp' : 'image/jpeg';
+    const isOgBanner = lowerImg.includes('-og.png');
 
     document.title = title;
     document.documentElement.lang = isAr ? 'ar' : 'en';
@@ -143,6 +148,10 @@ export const SEO: React.FC = () => {
     upsertMeta('property', 'og:description', description);
     upsertMeta('property', 'og:url', canonicalUrl);
     upsertMeta('property', 'og:image', imageUrl);
+    upsertMeta('property', 'og:image:secure_url', imageUrl);
+    upsertMeta('property', 'og:image:type', imageMime);
+    upsertMeta('property', 'og:image:width', isOgBanner ? '1200' : '800');
+    upsertMeta('property', 'og:image:height', isOgBanner ? '630' : '600');
     upsertMeta('property', 'og:image:alt', imageAlt);
     upsertMeta('property', 'og:locale', isAr ? 'ar_AE' : 'en_AE');
     upsertMeta('property', 'og:locale:alternate', isAr ? 'en_AE' : 'ar_AE');
@@ -151,6 +160,7 @@ export const SEO: React.FC = () => {
     upsertMeta('name', 'twitter:title', title);
     upsertMeta('name', 'twitter:description', description);
     upsertMeta('name', 'twitter:image', imageUrl);
+    upsertMeta('name', 'twitter:image:alt', imageAlt);
 
     upsertLink('canonical', canonicalUrl);
     upsertLink('alternate', enUrl, 'en-ae');

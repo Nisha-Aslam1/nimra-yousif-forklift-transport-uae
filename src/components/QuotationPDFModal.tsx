@@ -39,7 +39,7 @@ export const QuotationPDFModal: React.FC<QuotationPDFModalProps> = ({ isOpen, on
   const duration = bookingData?.rental_duration || '1 Month';
   const rentalType = bookingData?.rental_type || 'Monthly';
   const emirate = bookingData?.emirate || 'Sharjah';
-  const location = bookingData?.project_location || '8C67+WH2 - Industrial Area, Sharjah, UAE';
+  const location = bookingData?.project_location || settings.address_en;
   const operator = bookingData?.operator_required || 'Yes';
   const notes = bookingData?.additional_requirements || 'Standard terms & conditions apply. Equipment inspected and certified.';
   const dateIssued = bookingData?.created_at ? new Date(bookingData.created_at).toLocaleDateString() : new Date().toLocaleDateString();
@@ -94,7 +94,7 @@ export const QuotationPDFModal: React.FC<QuotationPDFModalProps> = ({ isOpen, on
                   رافعات شوكية – نمرة يوسف · Since 2000
                 </p>
                 <p className="text-xs text-slate-600 mt-0.5">
-                  8C67+WH2 - Industrial Areas - Industrial Area - Sharjah - UAE · Tel: {settings.phone}
+                  {settings.address_en} · Tel: {settings.phone}
                 </p>
               </div>
             </div>
@@ -117,7 +117,7 @@ export const QuotationPDFModal: React.FC<QuotationPDFModalProps> = ({ isOpen, on
 
             <div className="bg-slate-50 p-5 rounded-xl border border-slate-200 space-y-2">
               <h3 className="text-xs font-bold uppercase tracking-wider text-amber-700">Operations &amp; Dispatch Desk</h3>
-              <p className="text-slate-700 text-xs">Base: <strong className="text-slate-900">Industrial Area, Sharjah (8C67+WH2)</strong></p>
+              <p className="text-slate-700 text-xs">Base: <strong className="text-slate-900">{settings.address_en}</strong></p>
               <p className="text-slate-700 text-xs">Emirate Service Area: <strong className="text-slate-900">{emirate}, UAE</strong></p>
               <p className="text-slate-700 text-xs">Support: <strong className="text-slate-900">Available 24/7 Dispatch</strong></p>
               <p className="text-slate-700 text-xs">Email: <strong className="text-slate-900">{settings.email}</strong></p>
@@ -172,7 +172,7 @@ export const QuotationPDFModal: React.FC<QuotationPDFModalProps> = ({ isOpen, on
                 <span>Certified 1–10 Ton Fleet &amp; Third-Party Inspected Equipment</span>
               </div>
               <p>
-                This document is a formal quote request record issued by Nimra Yousif Forklift Operations in Industrial Area, Sharjah (8C67+WH2), UAE. Final rates and dispatch availability are confirmed by our dispatch desk upon site access verification.
+                This document is a formal quote request record issued by Nimra Yousif Forklift Operations ({settings.address_en}). Final rates and dispatch availability are confirmed by our dispatch desk upon site access verification.
               </p>
             </div>
 

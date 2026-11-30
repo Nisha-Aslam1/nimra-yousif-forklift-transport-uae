@@ -11,6 +11,7 @@ import { Server as SocketIOServer } from 'socket.io';
 import { MongoClient, Db } from 'mongodb';
 import { fileURLToPath } from 'url';
 import {
+  FLEET_SEO_IMAGES,
   LEGACY_ROUTE_MAP,
   PRIMARY_DOMAIN,
   ROUTE_SEO_MAP,
@@ -552,7 +553,7 @@ const initialMachinery = [
       options: '1T, 3T, 7T & 10T Trucks',
       service: 'Point-to-Point & Daily Hire',
       dispatch: '24/7 Express Pickup',
-      location: 'Al Qusais Dubai & UAE-Wide'
+      location: 'Industrial Area, Sharjah (8C67+WH2) & UAE-Wide'
     },
     main_image: '/images/fleet/pickup.webp',
     gallery: ['/images/fleet/pickup.webp'],
@@ -590,12 +591,12 @@ const initialMachinery = [
     category: 'transport',
     capacity: '24/7 Roadside & Machinery Recovery',
     model: 'Rapid Response Recovery Fleet',
-    description_en: 'Round-the-clock recovery services for stalled industrial machines, commercial vans, and heavy equipment with immediate dispatch from Al Qusais Industrial Area 4, Dubai.',
-    description_ar: 'خدمات ريكفري وطوارئ على مدار الساعة لنقل المعدات والمركبات المعطلة باستجابة سريعة من القصيص الصناعية 4 بدبي إلى كافة الإمارات.',
+    description_en: 'Round-the-clock recovery services for stalled industrial machines, commercial vans, and heavy equipment with immediate dispatch from Industrial Area, Sharjah (8C67+WH2).',
+    description_ar: 'خدمات ريكفري وطوارئ على مدار الساعة لنقل المعدات والمركبات المعطلة باستجابة سريعة من المنطقة الصناعية بالشارقة (8C67+WH2) إلى كافة الإمارات.',
     specifications: {
       availability: '24 Hours / 7 Days',
       coverage: 'All 7 UAE Emirates & Al Ain',
-      base: 'Al Qusais Industrial Area 4, Dubai',
+      base: '8C67+WH2 - Industrial Area - Sharjah - UAE',
       hotline: '+971 55 174 4230'
     },
     main_image: '/images/fleet/recovery-service.webp',
@@ -611,8 +612,8 @@ const initialBookings: any[] = [];
 const initialInquiries: any[] = [];
 
 const DEFAULT_SITE_SETTINGS = {
-  address_en: 'Al Qusais Industrial Area 4, Dubai, United Arab Emirates',
-  address_ar: 'منطقة القصيص الصناعية 4، دبي، الإمارات العربية المتحدة',
+  address_en: '8C67+WH2 - Industrial Areas - Industrial Area - Sharjah - United Arab Emirates',
+  address_ar: '8C67+WH2 - المنطقة الصناعية - الشارقة - الإمارات العربية المتحدة',
   phone: '+971 55 174 4230',
   whatsapp: '+971 55 174 4230',
   email: 'info@nimrayousaftransport.com',
@@ -1484,6 +1485,7 @@ app.get('/api/rtc-config', (_req, res) => {
 app.get('/api/settings', async (req, res) => {
   try {
     const settings = await store.getSiteSettings();
+    res.setHeader('Cache-Control', 'no-store');
     res.json(settings);
   } catch (err) {
     console.error('Error loading site settings:', err);
@@ -1739,7 +1741,7 @@ app.post('/api/chat/start', writeLimiter, async (req, res) => {
       session_id: sessionId,
       sender_role: 'admin',
       sender_name: 'FORKLIFT — Nimra Yousif Dispatch',
-      text: `Marhaba ${visitor_name}! Our Al Qusais Dubai dispatch team has received your live inquiry and will reply here shortly. Urgent hotline: ${currentSettings.phone}.`,
+      text: `Marhaba ${visitor_name}! Our UAE dispatch team (${currentSettings.address_en}) has received your live inquiry and will reply here shortly. Urgent hotline: ${currentSettings.phone}.`,
       created_at: now
     };
     await store.addChatMessage(welcomeMsg);
@@ -2478,24 +2480,68 @@ app.get('/sitemap.xml', async (req, res) => {
       .filter(([, meta]) => meta.indexable !== false)
       .map(([routePath, meta]) => {
         const cfg = priorityMap[routePath] || { priority: '0.7', freq: 'monthly' };
+        const rawImgs = [
+          {
+            src: meta.image,
+            titleEn: meta.titleEn,
+            titleAr: meta.titleAr,
+            captionEn: meta.imageAltEn,
+            captionAr: meta.imageAltAr
+          },
+          ...(meta.galleryImages || []).map((g) => ({
+            src: g.src,
+            titleEn: g.titleEn || meta.titleEn,
+            titleAr: g.titleAr || meta.titleAr,
+            captionEn: g.altEn,
+            captionAr: g.altAr
+          })),
+          ...(routePath === '/' || routePath === '/fleet/'
+            ? FLEET_SEO_IMAGES.map((g) => ({
+                src: g.src,
+                titleEn: g.titleEn || g.altEn,
+                titleAr: g.titleAr || g.altAr,
+                captionEn: g.altEn,
+                captionAr: g.altAr
+              }))
+            : [])
+        ];
+        const seen = new Set<string>();
+        const images = rawImgs.filter((img) => {
+          if (!img.src || seen.has(img.src)) return false;
+          seen.add(img.src);
+          return true;
+        });
+
         return {
           basePath: routePath,
           priority: cfg.priority,
           freq: cfg.freq,
-          image: meta.image,
-          imageTitleEn: meta.titleEn,
-          imageTitleAr: meta.titleAr
+          images
         };
       });
 
-    const itemEntries = items.map((m: any) => ({
-      basePath: `/fleet/${m.id}/`,
-      priority: '0.85',
-      freq: 'weekly',
-      image: m.main_image || '/images/fleet/1-to-10-ton-forklift-rental-dubai.webp',
-      imageTitleEn: `${m.name_en}${m.capacity ? ` (${m.capacity})` : ''} - ${SITE_NAME_EN}`,
-      imageTitleAr: `${m.name_ar || m.name_en}${m.capacity ? ` (${m.capacity})` : ''} - ${SITE_BRAND_AR}`
-    }));
+    const itemEntries = items.map((m: any) => {
+      const rawGallery = [
+        m.main_image || '/images/fleet/1-to-10-ton-forklift-rental-dubai.webp',
+        ...(Array.isArray(m.gallery) ? m.gallery : [])
+      ].filter(Boolean);
+      const uniqueImgs = Array.from(new Set<string>(rawGallery));
+      const baseTitleEn = `${m.name_en}${m.capacity ? ` (${m.capacity})` : ''} - ${SITE_NAME_EN}`;
+      const baseTitleAr = `${m.name_ar || m.name_en}${m.capacity ? ` (${m.capacity})` : ''} - ${SITE_BRAND_AR}`;
+
+      return {
+        basePath: `/fleet/${m.id}/`,
+        priority: '0.85',
+        freq: 'weekly',
+        images: uniqueImgs.map((src, idx) => ({
+          src,
+          titleEn: idx === 0 ? baseTitleEn : `${baseTitleEn} Photo ${idx + 1}`,
+          titleAr: idx === 0 ? baseTitleAr : `${baseTitleAr} صورة ${idx + 1}`,
+          captionEn: `${m.name_en}${m.capacity ? ` (${m.capacity})` : ''} available for rent in Sharjah, Dubai and across UAE`,
+          captionAr: `${m.name_ar || m.name_en}${m.capacity ? ` (${m.capacity})` : ''} للإيجار في الشارقة ودبي وجميع الإمارات`
+        }))
+      };
+    });
 
     const allEntries = [...staticEntries, ...itemEntries];
     const lastmod = new Date().toISOString().split('T')[0];
@@ -2505,7 +2551,20 @@ app.get('/sitemap.xml', async (req, res) => {
       const arPath = toLocalizedPath(entry.basePath, 'ar');
       const enUrl = `${domain}${enPath}`;
       const arUrl = `${domain}${arPath}`;
-      const imgUrl = entry.image.startsWith('http') ? entry.image : `${domain}${entry.image}`;
+
+      const renderImageTags = (isArabic: boolean) =>
+        entry.images
+          .map((img) => {
+            const imgUrl = img.src.startsWith('http') ? img.src : `${domain}${img.src}`;
+            const title = isArabic ? img.titleAr : img.titleEn;
+            const caption = isArabic ? img.captionAr : img.captionEn;
+            return `    <image:image>
+      <image:loc>${escapeXml(imgUrl)}</image:loc>
+      <image:title>${escapeXml(title)}</image:title>
+      <image:caption>${escapeXml(caption)}</image:caption>
+    </image:image>`;
+          })
+          .join('\n');
 
       return [
         `  <url>
@@ -2516,10 +2575,7 @@ app.get('/sitemap.xml', async (req, res) => {
     <xhtml:link rel="alternate" hreflang="en-ae" href="${escapeXml(enUrl)}" />
     <xhtml:link rel="alternate" hreflang="ar-ae" href="${escapeXml(arUrl)}" />
     <xhtml:link rel="alternate" hreflang="x-default" href="${escapeXml(enUrl)}" />
-    <image:image>
-      <image:loc>${escapeXml(imgUrl)}</image:loc>
-      <image:title>${escapeXml(entry.imageTitleEn)}</image:title>
-    </image:image>
+${renderImageTags(false)}
   </url>`,
         `  <url>
     <loc>${escapeXml(arUrl)}</loc>
@@ -2529,10 +2585,7 @@ app.get('/sitemap.xml', async (req, res) => {
     <xhtml:link rel="alternate" hreflang="en-ae" href="${escapeXml(enUrl)}" />
     <xhtml:link rel="alternate" hreflang="ar-ae" href="${escapeXml(arUrl)}" />
     <xhtml:link rel="alternate" hreflang="x-default" href="${escapeXml(enUrl)}" />
-    <image:image>
-      <image:loc>${escapeXml(imgUrl)}</image:loc>
-      <image:title>${escapeXml(entry.imageTitleAr)}</image:title>
-    </image:image>
+${renderImageTags(true)}
   </url>`
       ];
     });
@@ -2558,10 +2611,14 @@ app.get('/robots.txt', (req, res) => {
   const domain = getCanonicalOrigin(req);
   const txt = `User-agent: *
 Allow: /
+Allow: /images/
 Disallow: /admin
 Disallow: /api/
 Disallow: /booking-confirmation/
 Disallow: /ar/booking-confirmation/
+
+User-agent: Googlebot-Image
+Allow: /images/
 
 Sitemap: ${domain}/sitemap.xml`;
   res.setHeader('Content-Type', 'text/plain; charset=utf-8');
@@ -2702,6 +2759,69 @@ async function renderSeoHtml(
     })
     .join('\n          ');
 
+  const ssrImages: Array<{ src: string; alt: string; width: number; height: number }> = [];
+  if (isFleetDetail && machineryItem) {
+    const rawImgs = [
+      machineryItem.main_image || '/images/fleet/1-to-10-ton-forklift-rental-dubai.webp',
+      ...(Array.isArray(machineryItem.gallery) ? machineryItem.gallery : [])
+    ].filter(Boolean);
+    Array.from(new Set<string>(rawImgs)).forEach((src, idx) => {
+      ssrImages.push({
+        src,
+        alt: isAr
+          ? `${machineryItem.name_ar || machineryItem.name_en} (${machineryItem.capacity || ''}) صورة ${idx + 1} - نمرة يوسف`
+          : `${machineryItem.name_en} (${machineryItem.capacity || ''}) photo ${idx + 1} - Nimra Yousif UAE`,
+        width: 800,
+        height: 600
+      });
+    });
+  } else if (!isAdminRoute && !isNotFound) {
+    const seo = ROUTE_SEO_MAP[finalBasePath] || ROUTE_SEO_MAP['/'];
+    ssrImages.push({
+      src: seo.image,
+      alt: isAr ? seo.imageAltAr : seo.imageAltEn,
+      width: seo.image.endsWith('-og.png') ? 1200 : 800,
+      height: seo.image.endsWith('-og.png') ? 630 : 600
+    });
+    for (const g of seo.galleryImages || []) {
+      if (!ssrImages.some((i) => i.src === g.src)) {
+        ssrImages.push({
+          src: g.src,
+          alt: isAr ? g.altAr : g.altEn,
+          width: g.width || 800,
+          height: g.height || 600
+        });
+      }
+    }
+    if (finalBasePath === '/' || finalBasePath === '/fleet/') {
+      for (const m of publishedMachinery.slice(0, 12)) {
+        if (m.main_image && !ssrImages.some((i) => i.src === m.main_image)) {
+          ssrImages.push({
+            src: m.main_image,
+            alt: isAr
+              ? `${m.name_ar || m.name_en} (${m.capacity || ''}) للإيجار في الإمارات`
+              : `${m.name_en} (${m.capacity || ''}) rental in Sharjah & Dubai UAE`,
+            width: 800,
+            height: 600
+          });
+        }
+      }
+    }
+  }
+
+  const ssrImagesHtml = ssrImages.length
+    ? `<section aria-label="${escapeHtml(isAr ? 'معرض صور المعدات' : 'Equipment Photo Gallery')}" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:16px;margin-bottom:24px;">
+          ${ssrImages
+            .map(
+              (img) => `<figure style="margin:0;">
+            <img src="${escapeHtml(img.src)}" alt="${escapeHtml(img.alt)}" title="${escapeHtml(img.alt)}" width="${img.width}" height="${img.height}" style="width:100%;height:auto;border-radius:8px;display:block;" />
+            <figcaption style="font-size:12px;color:#475569;margin-top:4px;">${escapeHtml(img.alt)}</figcaption>
+          </figure>`
+            )
+            .join('\n          ')}
+        </section>`
+    : '';
+
   const ssrFallbackHtml = isAdminRoute
     ? `<main style="max-width:760px;margin:48px auto;padding:24px;font-family:sans-serif;">
         <h1>${escapeHtml(h1Text)}</h1>
@@ -2709,10 +2829,11 @@ async function renderSeoHtml(
       </main>`
     : `<main data-ssr-seo="true" style="max-width:1120px;margin:0 auto;padding:32px 20px;font-family:'Plus Jakarta Sans',sans-serif;color:#0f172a;">
         <header style="border-bottom:1px solid #e2e8f0;padding-bottom:16px;margin-bottom:24px;">
-          <p style="font-weight:700;color:#b45309;margin:0 0 8px;">${escapeHtml(isAr ? SITE_BRAND_AR : SITE_NAME_EN)} — Al Qusais, Dubai</p>
+          <p style="font-weight:700;color:#b45309;margin:0 0 8px;">${escapeHtml(isAr ? SITE_BRAND_AR : SITE_NAME_EN)} — ${escapeHtml(ssrAddress)}</p>
           <h1 style="font-size:2rem;line-height:1.2;margin:0 0 12px;">${escapeHtml(h1Text)}</h1>
           <p style="color:#475569;margin:0;">${escapeHtml(description)}</p>
         </header>
+        ${ssrImagesHtml}
         <section style="margin-bottom:24px;">
           <p>${escapeHtml(ssrAddress)} · ${escapeHtml(ssrHours)} · <a href="${escapeHtml(ssrTelHref)}">${escapeHtml(ssrPhone)}</a> · <a href="mailto:${escapeHtml(ssrEmail)}">${escapeHtml(ssrEmail)}</a></p>
         </section>
@@ -2776,13 +2897,26 @@ async function renderSeoHtml(
     : imageUrl.toLowerCase().endsWith('.webp')
       ? 'image/webp'
       : 'image/jpeg';
+  const isOgBanner = imageUrl.toLowerCase().includes('-og.png');
   html = html.replace(
     /<meta\s+property="og:image"[\s\S]*?>/i,
     () => `<meta property="og:image" content="${escapeHtml(imageUrl)}" />`
   );
   html = html.replace(
+    /<meta\s+property="og:image:secure_url"[\s\S]*?>/i,
+    () => `<meta property="og:image:secure_url" content="${escapeHtml(imageUrl)}" />`
+  );
+  html = html.replace(
     /<meta\s+property="og:image:type"[\s\S]*?>/i,
     () => `<meta property="og:image:type" content="${ogMime}" />`
+  );
+  html = html.replace(
+    /<meta\s+property="og:image:width"[\s\S]*?>/i,
+    () => `<meta property="og:image:width" content="${isOgBanner ? '1200' : '800'}" />`
+  );
+  html = html.replace(
+    /<meta\s+property="og:image:height"[\s\S]*?>/i,
+    () => `<meta property="og:image:height" content="${isOgBanner ? '630' : '600'}" />`
   );
   html = html.replace(
     /<meta\s+property="og:image:alt"[\s\S]*?>/i,
@@ -2808,6 +2942,10 @@ async function renderSeoHtml(
   html = html.replace(
     /<meta\s+name="twitter:image"[\s\S]*?>/i,
     () => `<meta name="twitter:image" content="${escapeHtml(imageUrl)}" />`
+  );
+  html = html.replace(
+    /<meta\s+name="twitter:image:alt"[\s\S]*?>/i,
+    () => `<meta name="twitter:image:alt" content="${escapeHtml(imageAlt)}" />`
   );
 
   const ssrSettingsScript = `<script id="ssr-site-settings" type="application/json">${JSON.stringify(siteSettings).replace(

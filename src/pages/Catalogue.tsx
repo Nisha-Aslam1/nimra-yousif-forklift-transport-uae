@@ -162,7 +162,11 @@ export const Catalogue: React.FC = () => {
                   <div className="aspect-[4/3] overflow-hidden bg-slate-100">
                     <FleetImage
                       src={item.main_image}
-                      alt={`${item.name_en} (${item.capacity}) rental in Dubai - Nimra Yousif`}
+                      alt={
+                        isAr
+                          ? `${item.name_ar || item.name_en} (${item.capacity}) للإيجار في الشارقة ودبي والإمارات - نمرة يوسف`
+                          : `${item.name_en} (${item.capacity}) rental in Sharjah, Dubai & UAE - Nimra Yousif`
+                      }
                       className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-300"
                     />
                   </div>
@@ -222,8 +226,8 @@ export const Catalogue: React.FC = () => {
             </h2>
             <p className="text-sm text-slate-600 leading-relaxed">
               {isAr
-                ? 'نغطي جميع فئات الأحمال من المستودعات الضيقة حتى ساحات المقاولات والموانئ في دبي والشارقة وعجمان وأبوظبي.'
-                : 'Select the right tonnage from our Al Qusais Industrial Area 4 fleet for indoor racking, container stuffing, machinery shifting, or vehicle recovery.'}
+                ? `نغطي جميع فئات الأحمال من مقرنا (${settings.address_ar}) للمستودعات الضيقة حتى ساحات المقاولات والموانئ في الشارقة ودبي وعجمان وأبوظبي.`
+                : `Select the right tonnage from our fleet (${settings.address_en}) for indoor racking, container stuffing, machinery shifting, or vehicle recovery.`}
             </p>
           </div>
 

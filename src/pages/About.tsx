@@ -23,12 +23,12 @@ export const About: React.FC = () => {
             {isAr ? 'من نحن · منذ عام 2000' : 'About Our Company · Since 2000'}
           </span>
           <h1 className="text-3xl sm:text-5xl font-extrabold text-slate-900 tracking-tight">
-            {isAr ? 'عن شركة نمرة يوسف للرافعات الشوكية في دبي' : 'About Nimra Yousif Forklift in Dubai'}
+            {isAr ? 'عن شركة نمرة يوسف للرافعات الشوكية في الإمارات' : 'About Nimra Yousif Forklift in UAE'}
           </h1>
           <p className="text-slate-600 text-base sm:text-lg leading-relaxed">
             {isAr
-              ? 'منذ عام 2000 نقدم خدمات متكاملة لتأجير وصيانة وبيع وشراء الرافعات الشوكية، تأجير ونش وكرين بيك أب 2–10 طن، وخدمات الريكفري على مدار 24 ساعة في دبي والإمارات.'
-              : 'Your all-in-one forklift rental, repair, used forklift buy/sell, pickup crane and 24/7 recovery partner operating across Dubai and the UAE since 2000.'}
+              ? 'منذ عام 2000 نقدم خدمات متكاملة لتأجير وصيانة وبيع وشراء الرافعات الشوكية، تأجير ونش وكرين بيك أب 2–10 طن، وخدمات الريكفري على مدار 24 ساعة في الشارقة ودبي والإمارات.'
+              : 'Your all-in-one forklift rental, repair, used forklift buy/sell, pickup crane and 24/7 recovery partner operating across Sharjah, Dubai and the UAE since 2000.'}
           </p>
         </div>
 
@@ -36,17 +36,17 @@ export const About: React.FC = () => {
         <div className="bg-white border border-slate-200 rounded-2xl p-7 sm:p-10 lg:p-12 shadow-xs grid grid-cols-1 lg:grid-cols-2 gap-10 lg:gap-12 items-center">
           <div className="space-y-5">
             <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
-              {isAr ? 'حلول مناولة المواد والمعدات في دبي منذ عام 2000' : 'Reliable Material Handling Solutions Since 2000'}
+              {isAr ? 'حلول مناولة المواد والمعدات في الإمارات منذ عام 2000' : 'Reliable Material Handling Solutions Since 2000'}
             </h2>
             <p className="text-slate-600 text-base leading-relaxed">
               {isAr ? (
                 <>
-                  يقع مقرنا في <strong className="text-slate-900">القصيص الصناعية 4 بدبي</strong>، وتقدم شركة{' '}
+                  يقع مقرنا في <strong className="text-slate-900">{addressDisplay}</strong>، وتقدم شركة{' '}
                   <strong className="text-slate-900">نمرة يوسف للرافعات الشوكية</strong> خدماتها منذ عام 2000 للمقاولين والمستودعات والمصانع وشركات اللوجستيات.
                 </>
               ) : (
                 <>
-                  Headquartered in <strong className="text-slate-900">Al Qusais Industrial Area 4, Dubai</strong>,{' '}
+                  Headquartered at <strong className="text-slate-900">{addressDisplay}</strong>,{' '}
                   <strong className="text-slate-900">FORKLIFT — Nimra Yousif</strong> (رافعات شوكية – نمرة يوسف) has operated since 2000 as a forklift rental, repair, and equipment trading enterprise serving warehouses, factories, and construction sites.
                 </>
               )}
@@ -77,7 +77,7 @@ export const About: React.FC = () => {
             <div className="rounded-xl overflow-hidden border border-slate-200 aspect-[4/3] bg-slate-100">
               <FleetImage
                 src="/images/fleet/forklift-fleet-al-qusais-dubai.webp"
-                alt={isAr ? 'ساحة معدات نمرة يوسف للرافعات الشوكية في القصيص دبي' : 'Nimra Yousif Forklift equipment yard in Al Qusais, Dubai'}
+                alt={isAr ? `ساحة معدات نمرة يوسف للرافعات الشوكية في ${addressDisplay}` : `Nimra Yousif Forklift equipment yard at ${addressDisplay}`}
                 loading="eager"
                 fetchPriority="high"
                 className="w-full h-full object-cover"
@@ -85,7 +85,7 @@ export const About: React.FC = () => {
             </div>
             <div className="bg-slate-50 p-5 rounded-xl border border-slate-200 space-y-1.5">
               <h3 className="font-bold text-slate-900 text-sm">
-                {isAr ? 'مقر القصيص والتواصل المباشر' : 'Al Qusais Yard & Direct Operations Contact'}
+                {isAr ? 'المقر الرئيسي والتواصل المباشر' : 'Main Yard & Direct Operations Contact'}
               </h3>
               <p className="text-sm text-slate-600 leading-relaxed">
                 Location: <strong className="text-slate-900">{addressDisplay}</strong>
@@ -130,7 +130,7 @@ export const About: React.FC = () => {
             <h3 className="text-lg font-bold text-slate-900">{isAr ? 'ورشة صيانة وفنيون مختصون' : 'Experienced Forklift Technicians'}</h3>
             <p className="text-slate-600 text-sm leading-relaxed">
               {isAr
-                ? 'فحص شامل وإصلاح المحركات والهيدروليك والأنظمة الكهربائية في ورشة القصيص أو مباشرة في موقع العمل.'
+                ? 'فحص شامل وإصلاح المحركات والهيدروليك والأنظمة الكهربائية في ورشتنا أو مباشرة في موقع العمل.'
                 : 'Workshop and on-site diagnostics covering engine repairs, hydraulic cylinders, transmission servicing, electrical faults, and used equipment refurbishment.'}
             </p>
           </div>
@@ -139,11 +139,11 @@ export const About: React.FC = () => {
             <div className="w-11 h-11 bg-amber-50 border border-amber-200 rounded-xl flex items-center justify-center text-amber-700">
               <Clock className="w-5 h-5" />
             </div>
-            <h3 className="text-lg font-bold text-slate-900">{isAr ? 'خدمة 24/7 في دبي والإمارات' : '24/7 Dubai & UAE Operations'}</h3>
+            <h3 className="text-lg font-bold text-slate-900">{isAr ? 'خدمة 24/7 في الشارقة ودبي والإمارات' : '24/7 Sharjah, Dubai & UAE Operations'}</h3>
             <p className="text-slate-600 text-sm leading-relaxed">
               {isAr
-                ? 'متاحون على مدار الساعة لتوصيل المعدات أو التدخل السريع في دبي، الشارقة، عجمان وأبوظبي.'
-                : 'Round-the-clock dispatch for rentals, crane lifting, workshop recovery, and site breakdowns across Dubai, Sharjah, Ajman, Abu Dhabi, and UAE.'}
+                ? 'متاحون على مدار الساعة لتوصيل المعدات أو التدخل السريع في الشارقة، دبي، عجمان وأبوظبي.'
+                : 'Round-the-clock dispatch for rentals, crane lifting, workshop recovery, and site breakdowns across Sharjah, Dubai, Ajman, Abu Dhabi, and UAE.'}
             </p>
           </div>
         </div>
@@ -151,10 +151,10 @@ export const About: React.FC = () => {
         {/* Call to Action */}
         <div className="bg-white p-8 sm:p-12 rounded-2xl border border-slate-200 text-center space-y-5 shadow-xs">
           <span className="text-amber-700 font-bold uppercase tracking-widest text-xs">
-            24/7 Operations Desk · Al Qusais Dubai
+            24/7 Operations Desk · {addressDisplay}
           </span>
           <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
-            {isAr ? 'هل تحتاج لتأجير أو صيانة أو شراء رافعة شوكية؟' : 'Need Forklift Rental, Repair, Pickup Crane or Recovery in Dubai?'}
+            {isAr ? 'هل تحتاج لتأجير أو صيانة أو شراء رافعة شوكية؟' : 'Need Forklift Rental, Repair, Pickup Crane or Recovery in UAE?'}
           </h2>
           <p className="text-slate-600 text-sm max-w-xl mx-auto leading-relaxed">
             {isAr

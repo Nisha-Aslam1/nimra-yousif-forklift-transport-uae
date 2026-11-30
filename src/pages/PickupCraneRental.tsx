@@ -102,7 +102,7 @@ export const PickupCraneRental: React.FC = () => {
           <div className="rounded-xl overflow-hidden border border-slate-200 aspect-[4/3] bg-slate-100">
             <FleetImage
               src="/images/fleet/3-ton-pickup-crane-rental-dubai.webp"
-              alt={isAr ? 'ونش كرين بيك أب 3 طن يرفع حمولات في القصيص دبي' : '3 ton pickup crane lifting cargo at a site in Al Qusais, Dubai'}
+              alt={isAr ? 'ونش كرين بيك أب 3 طن يرفع حمولات في موقع صناعي بالشارقة ودبي' : '3 ton pickup crane lifting cargo at an industrial site in Sharjah & Dubai, UAE'}
               loading="eager"
               fetchPriority="high"
               className="w-full h-full object-cover"

@@ -11,6 +11,7 @@ export const UsedBuySell: React.FC = () => {
   const { lang } = useLanguage();
   const { settings, buildWaHref } = useSiteSettings();
   const isAr = lang === 'ar';
+  const addressDisplay = isAr ? settings.address_ar : settings.address_en;
   const linkTo = (p: string) => toLocalizedPath(p, lang);
 
   const inventoryHighlights = [
@@ -35,11 +36,11 @@ export const UsedBuySell: React.FC = () => {
     {
       title: isAr ? 'فحص وتجهيز الملحقات والأنظمة' : 'Workshop Inspection & Attachment Servicing',
       image: '/images/fleet/forklift-repair-maintenance-dubai.webp',
-      alt: isAr ? 'فحص وصيانة الرافعات الشوكية المستعملة في ورشة القصيص دبي' : 'Used forklift inspection at Nimra Yousif Al Qusais workshop',
-      meta: isAr ? 'ورشة القصيص الصناعية 4' : 'Side Shifters, Clamps & Forks',
+      alt: isAr ? `فحص وصيانة الرافعات الشوكية المستعملة في ورشتنا (${addressDisplay})` : `Used forklift inspection at Nimra Yousif workshop (${addressDisplay})`,
+      meta: addressDisplay,
       desc: isAr
-        ? 'نقوم بفحص الأنظمة الهيدروليكية والمحركات والملحقات في ورشتنا بالقصيص الصناعية 4 بدبي.'
-        : 'Every unit goes through hydraulic, powertrain, and mast servicing at our Al Qusais workshop prior to handover.'
+        ? `نقوم بفحص الأنظمة الهيدروليكية والمحركات والملحقات في ورشتنا (${addressDisplay}).`
+        : `Every unit goes through hydraulic, powertrain, and mast servicing at our workshop (${addressDisplay}) prior to handover.`
     }
   ];
 
@@ -55,11 +56,11 @@ export const UsedBuySell: React.FC = () => {
         },
         {
           q: 'هل يتم فحص الرافعات المستعملة قبل البيع؟',
-          a: 'نعم، تخضع كل رافعة مستعملة لفحص فني للمحرك والهيدروليك والصاري في ورشتنا بالقصيص مع توضيح حالة المعدة للعميل.'
+          a: `نعم، تخضع كل رافعة مستعملة لفحص فني للمحرك والهيدروليك والصاري في ورشتنا (${settings.address_ar}) مع توضيح حالة المعدة للعميل.`
         },
         {
           q: 'هل توفرون صيانة أو قطع غيار بعد الشراء؟',
-          a: 'نعم، تدعم ورشتنا في القصيص الصناعية 4 صيانة الرافعات وتوفير قطع الغيار لجميع المعدات التي نبيعها.'
+          a: `نعم، تدعم ورشتنا (${settings.address_ar}) صيانة الرافعات وتوفير قطع الغيار لجميع المعدات التي نبيعها.`
         }
       ]
     : [
@@ -73,7 +74,7 @@ export const UsedBuySell: React.FC = () => {
         },
         {
           q: 'Are used forklifts inspected before delivery?',
-          a: 'Yes. Every pre-owned unit is checked at our Al Qusais Industrial Area 4 workshop with clear condition details provided before purchase.'
+          a: `Yes. Every pre-owned unit is checked at our workshop (${settings.address_en}) with clear condition details provided before purchase.`
         },
         {
           q: 'Do you support servicing and spare parts after purchase?',
@@ -171,12 +172,12 @@ export const UsedBuySell: React.FC = () => {
         <div className="bg-white border border-slate-200 rounded-2xl p-8 sm:p-10 flex flex-col lg:flex-row items-start lg:items-center justify-between gap-6">
           <div className="space-y-2">
             <h2 className="text-2xl font-extrabold text-slate-900 tracking-tight">
-              {isAr ? 'فحص وتجديد في ورشتنا بالقصيص الصناعية 4 بدبي' : 'Al Qusais Yard Inspection & Workshop Support'}
+              {isAr ? `فحص وتجديد في ورشتنا (${addressDisplay})` : `Workshop Inspection & Yard Support (${addressDisplay})`}
             </h2>
             <p className="text-slate-600 text-sm">
               {isAr
-                ? 'تخضع الرافعات المستعملة لفحص الهيدروليك والمحرك في ورشتنا، كما نقدم خدمات الصيانة المستمرة بعد الشراء.'
-                : 'Every second hand forklift undergoes mechanical checks at our Al Qusais workshop, backed by ongoing repair & maintenance services.'}
+                ? `تخضع الرافعات المستعملة لفحص الهيدروليك والمحرك في ورشتنا (${addressDisplay})، كما نقدم خدمات الصيانة المستمرة بعد الشراء.`
+                : `Every second hand forklift undergoes mechanical checks at our workshop (${addressDisplay}), backed by ongoing repair & maintenance services.`}
             </p>
             <div className="flex flex-wrap gap-5 pt-2 text-xs font-semibold text-slate-700">
               <span className="flex items-center gap-1.5">

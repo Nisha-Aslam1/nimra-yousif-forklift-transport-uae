@@ -307,10 +307,10 @@ export const Booking: React.FC = () => {
                   onChange={handleChange}
                   className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-slate-900 focus:outline-none focus:border-[#A9212A] focus:bg-white text-sm transition-colors"
                 >
-                  <option value="Dubai">{isAr ? 'دبي (القصيص وغيرها)' : 'Dubai (Al Qusais & All Zones)'}</option>
+                  <option value="Sharjah">{isAr ? 'الشارقة (المنطقة الصناعية وغيرها)' : 'Sharjah (Industrial Area & All Zones)'}</option>
+                  <option value="Dubai">{isAr ? 'دبي (القصيص وجبل علي وغيرها)' : 'Dubai (Al Qusais, JAFZA & All Zones)'}</option>
                   <option value="Abu Dhabi">{isAr ? 'أبوظبي' : 'Abu Dhabi'}</option>
                   <option value="Al Ain">{isAr ? 'العين' : 'Al Ain'}</option>
-                  <option value="Sharjah">{isAr ? 'الشارقة' : 'Sharjah'}</option>
                   <option value="Ajman">{isAr ? 'عجمان' : 'Ajman'}</option>
                   <option value="Ras Al Khaimah">{isAr ? 'رأس الخيمة' : 'Ras Al Khaimah'}</option>
                   <option value="Umm Al Quwain">{isAr ? 'أم القيوين' : 'Umm Al Quwain'}</option>
@@ -344,7 +344,7 @@ export const Booking: React.FC = () => {
                   type="text"
                   name="project_location"
                   autoComplete="street-address"
-                  placeholder={isAr ? 'مثال: القصيص الصناعية أو جبل علي' : 'e.g. Al Qusais Industrial Area 4 or JAFZA'}
+                  placeholder={isAr ? 'مثال: المنطقة الصناعية بالشارقة أو جبل علي' : 'e.g. Sharjah Industrial Area (8C67+WH2) or JAFZA'}
                   value={formData.project_location}
                   onChange={handleChange}
                   className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-slate-900 placeholder-slate-500 focus:outline-none focus:border-[#A9212A] focus:bg-white text-sm transition-colors"
@@ -385,8 +385,8 @@ export const Booking: React.FC = () => {
             </button>
             <p className="text-center text-slate-600 text-xs mt-3">
               {isAr
-                ? 'سيقوم فريق العمليات في القصيص بدبي بمراجعة الطلب والتواصل معك لتأكيد التوافر والسعر.'
-                : 'Submitting this form sends a formal inquiry. Our Dubai dispatch team will confirm availability and quote details.'}
+                ? 'سيقوم فريق العمليات لدينا بمراجعة الطلب والتواصل معك لتأكيد التوافر والسعر.'
+                : 'Submitting this form sends a formal inquiry. Our Sharjah & UAE dispatch team will confirm availability and quote details.'}
             </p>
           </div>
         </form>

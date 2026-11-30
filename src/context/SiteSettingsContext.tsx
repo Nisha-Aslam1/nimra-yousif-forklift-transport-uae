@@ -16,8 +16,8 @@ export interface SiteSettings {
 }
 
 export const DEFAULT_SITE_SETTINGS: SiteSettings = {
-  address_en: 'Al Qusais Industrial Area 4, Dubai, United Arab Emirates',
-  address_ar: 'منطقة القصيص الصناعية 4، دبي، الإمارات العربية المتحدة',
+  address_en: '8C67+WH2 - Industrial Areas - Industrial Area - Sharjah - United Arab Emirates',
+  address_ar: '8C67+WH2 - المنطقة الصناعية - الشارقة - الإمارات العربية المتحدة',
   phone: '+971 55 174 4230',
   whatsapp: '+971 55 174 4230',
   email: 'info@nimrayousaftransport.com',
@@ -26,6 +26,20 @@ export const DEFAULT_SITE_SETTINGS: SiteSettings = {
   hours_en: 'Open 24/7',
   hours_ar: 'متاح 24/7'
 };
+
+export function getLocationMapInfo(addressEn?: string) {
+  const clean = (addressEn || DEFAULT_SITE_SETTINGS.address_en).trim();
+  const isDefaultSharjah =
+    !clean ||
+    clean.toLowerCase().includes('8c67+wh2') ||
+    (clean.toLowerCase().includes('industrial area') && clean.toLowerCase().includes('sharjah'));
+  const query = isDefaultSharjah ? '25.312312,55.413938' : encodeURIComponent(clean);
+  return {
+    coordinatesLabel: isDefaultSharjah ? '25.312312, 55.413938' : clean,
+    embedSrc: `https://maps.google.com/maps?q=${query}&z=16&output=embed`,
+    externalHref: `https://maps.google.com/?q=${query}`
+  };
+}
 
 interface SiteSettingsContextValue {
   settings: SiteSettings;
@@ -82,21 +96,18 @@ export const SiteSettingsProvider: React.FC<{ children: React.ReactNode }> = ({ 
     let idleTimer: number | null = null;
     let loadHandler: (() => void) | null = null;
 
-    const hadSsrSettings = Boolean(typeof document !== 'undefined' && document.getElementById('ssr-site-settings'));
+    // Always sync latest database settings on client mount so direct DB updates reflect everywhere
+    fetch('/api/settings', { cache: 'no-store' })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (active && data && typeof data === 'object' && data.phone) {
+          setSettings({ ...DEFAULT_SITE_SETTINGS, ...data });
+        }
+      })
+      .catch(() => {});
 
     const connectRealtimeTelemetry = () => {
       if (!active) return;
-
-      if (!hadSsrSettings) {
-        fetch('/api/settings')
-          .then((res) => (res.ok ? res.json() : null))
-          .then((data) => {
-            if (active && data && typeof data === 'object' && data.phone) {
-              setSettings({ ...DEFAULT_SITE_SETTINGS, ...data });
-            }
-          })
-          .catch(() => {});
-      }
 
       import('socket.io-client')
         .then(({ io }) => {

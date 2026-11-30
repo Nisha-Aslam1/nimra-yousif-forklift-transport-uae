@@ -35,8 +35,8 @@ export const ForkliftRental: React.FC = () => {
           a: 'نعم، تتاح خدمات تأجير رافعات شوكية بعقود يومية وأسبوعية وشهرية مع خيار توفير مشغل مدرب أو تأجير المعدة فقط.'
         },
         {
-          q: 'هل تقومون بتوصيل الرافعات إلى مواقع العمل في القصيص والمحيصنة؟',
-          a: 'نعم، تنطلق شاحنات النقل من ساحتنا في القصيص الصناعية 4 لتوصيل الرافعات إلى المحيصنة وجبل علي والشارقة وعجمان وأبوظبي.'
+          q: 'هل تقومون بتوصيل الرافعات إلى مواقع العمل في الشارقة ودبي والمحيصنة؟',
+          a: `نعم، تنطلق شاحنات النقل من ساحتنا (${settings.address_ar}) لتوصيل الرافعات إلى الشارقة والقصيص والمحيصنة وجبل علي وعجمان وأبوظبي.`
         },
         {
           q: 'هل يمكنني استئجار بوبكات أو تلي هاندلر أو بوم ليفت مع الرافعة؟',
@@ -45,16 +45,16 @@ export const ForkliftRental: React.FC = () => {
       ]
     : [
         {
-          q: 'What forklift capacities are available for rent in Dubai?',
-          a: 'We offer diesel and electric forklift rental in Dubai from 1 ton to 10 ton, including popular 3 ton, 5 ton, 7 ton, and 10 ton models for warehouses and open yards.'
+          q: 'What forklift capacities are available for rent in UAE?',
+          a: 'We offer diesel and electric forklift rental from 1 ton to 10 ton, including popular 3 ton, 5 ton, 7 ton, and 10 ton models for warehouses and open yards.'
         },
         {
-          q: 'Can I book a monthly forklift rental in Dubai with an operator?',
-          a: 'Yes. We offer daily, weekly, and monthly forklift rental in Dubai, Sharjah, Ajman, and Abu Dhabi with an operator or as machine-only hire.'
+          q: 'Can I book a monthly forklift rental with an operator?',
+          a: 'Yes. We offer daily, weekly, and monthly forklift rental in Sharjah, Dubai, Ajman, and Abu Dhabi with an operator or as machine-only hire.'
         },
         {
-          q: 'Which areas in Dubai and the UAE do you deliver to?',
-          a: 'From our base in Al Qusais Industrial Area 4, we deliver forklifts across Al Qusais, Muhaisnah, JAFZA, Al Quoz, DIP, Sharjah, Ajman, and Abu Dhabi 24/7.'
+          q: 'Which areas in Sharjah, Dubai and the UAE do you deliver to?',
+          a: `From our base at ${settings.address_en}, we deliver forklifts across Sharjah Industrial Areas, Al Qusais, Muhaisnah, JAFZA, Al Quoz, DIP, Ajman, and Abu Dhabi 24/7.`
         },
         {
           q: 'Do you also rent Bobcat, telehandler, or boom lift units?',
@@ -72,12 +72,12 @@ export const ForkliftRental: React.FC = () => {
               {isAr ? 'نمرة يوسف · تأجير رافعات شوكية منذ عام 2000' : 'Nimra Yousif · Since 2000'}
             </span>
             <h1 className="text-3xl sm:text-5xl font-extrabold text-slate-900 tracking-tight leading-tight">
-              {isAr ? 'رافعات شوكية للإيجار في دبي: من 1 إلى 10 طن' : 'Forklift for Rent in Dubai: 1 to 10 Ton'}
+              {isAr ? 'رافعات شوكية للإيجار: من 1 إلى 10 طن' : 'Forklift for Rent: 1 to 10 Ton'}
             </h1>
             <p className="text-slate-600 text-base leading-relaxed">
               {isAr
-                ? 'نقدم خدمة تأجير رافعات شوكية دبي وفوركلفت للايجار دبي بسعات 3 و5 و7 و10 طن بعقود يومية وشهرية، مع خيار المشغل وتوصيل سريع من القصيص والمحيصنة إلى الشارقة وعجمان وأبوظبي، بالإضافة إلى تلي هاندلر وبوم لودر وبوبكات وبوم ليفت.'
-                : 'Looking for dependable forklift rental in Dubai? Since 2000, Nimra Yousif supplies diesel forklift and electric forklift for rent across Dubai, Sharjah, Ajman, and Abu Dhabi—from compact 3 ton warehouse lifters to 5, 7, and 10 ton heavy forklifts on daily, weekly, or monthly forklift rental terms, with or without operator from Al Qusais and Muhaisnah.'}
+                ? `نقدم خدمة تأجير رافعات شوكية وفوركلفت للايجار بسعات 3 و5 و7 و10 طن بعقود يومية وشهرية، مع خيار المشغل وتوصيل سريع من مقرنا (${settings.address_ar}) إلى الشارقة ودبي وعجمان وأبوظبي، بالإضافة إلى تلي هاندلر وبوم لودر وبوبكات وبوم ليفت.`
+                : `Looking for dependable forklift rental? Since 2000, Nimra Yousif supplies diesel forklift and electric forklift for rent from our base (${settings.address_en}) across Sharjah, Dubai, Ajman, and Abu Dhabi—from compact 3 ton warehouse lifters to 5, 7, and 10 ton heavy forklifts on daily, weekly, or monthly terms.`}
             </p>
             <div className="flex flex-wrap gap-3.5 pt-2">
               <Link

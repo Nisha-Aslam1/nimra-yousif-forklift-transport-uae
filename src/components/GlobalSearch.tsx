@@ -74,7 +74,7 @@ const STATIC_SERVICES_AND_ACTIONS: SearchItem[] = [
     titleAr: 'صيانة وإصلاح الرافعات الشوكية ورشة وموقع',
     subtitleEn: 'Emergency mobile mechanics, hydraulic overhaul, and annual maintenance contracts.',
     subtitleAr: 'صيانة طارئة وفحص هيدروليك وإصلاح محركات وعقود صيانة سنوية.',
-    badge: 'Al Qusais Workshop',
+    badge: 'Sharjah Workshop',
     path: '/forklift-repair-maintenance/',
     keywords: ['repair', 'maintenance', 'mechanic', 'hydraulic', 'engine', 'صيانة', 'إصلاح', 'ورشة', 'ميكانيكي', 'هيدروليك']
   },
@@ -457,7 +457,9 @@ export const GlobalSearch: React.FC<GlobalSearchProps> = ({ isOpen, onClose }) =
               <span>{settings.phone}</span>
             </a>
             <span className="text-slate-300">|</span>
-            <span className="font-medium text-slate-600">Al Qusais Industrial 4</span>
+            <span className="font-medium text-slate-600 truncate max-w-[230px]">
+              {isAr ? settings.address_ar : settings.address_en}
+            </span>
           </div>
         </div>
       </div>

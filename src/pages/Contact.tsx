@@ -2,13 +2,15 @@ import React, { useState } from 'react';
 import { Phone, MessageCircle, MapPin, Mail, Send, CheckCircle2, AlertCircle } from 'lucide-react';
 import { useLanguage } from '../context/LanguageContext';
 import { trackEvent } from '../utils/analytics';
-import { useSiteSettings } from '../context/SiteSettingsContext';
+import { getLocationMapInfo, useSiteSettings } from '../context/SiteSettingsContext';
 import { LazyGoogleMap } from '../components/LazyGoogleMap';
 
 export const Contact: React.FC = () => {
   const { lang } = useLanguage();
   const { settings, telHref, buildWaHref, mailtoHref } = useSiteSettings();
   const isAr = lang === 'ar';
+  const addressDisplay = isAr ? settings.address_ar : settings.address_en;
+  const mapInfo = getLocationMapInfo(settings.address_en);
   const [form, setForm] = useState({ name: '', phone: '', email: '', message: '' });
   const [loading, setLoading] = useState(false);
   const [success, setSuccess] = useState(false);
@@ -41,15 +43,15 @@ export const Contact: React.FC = () => {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-12">
         <div className="text-center max-w-3xl mx-auto space-y-3">
           <span className="text-amber-700 font-bold uppercase tracking-widest text-xs">
-            {isAr ? 'المنطقة الصناعية · الشارقة (8C67+WH2)' : 'Industrial Area · Sharjah (8C67+WH2)'}
+            {addressDisplay}
           </span>
           <h1 className="text-3xl sm:text-5xl font-extrabold text-slate-900 tracking-tight">
             {isAr ? 'اتصل بنا' : 'Contact Us'}
           </h1>
           <p className="text-slate-600 text-base leading-relaxed">
             {isAr
-              ? 'تواصل مع نمرة يوسف في المنطقة الصناعية بالشارقة (8C67+WH2) لتأجير الرافعات الشوكية 1–10 طن، الصيانة، بيع وشراء المستعمل، ونش كرين بيك أب 2–10 طن والريكفري على مدار 24 ساعة.'
-              : 'Visit or call Nimra Yousif in Industrial Area, Sharjah (8C67+WH2) for 1–10 ton forklift rental, forklift repair, used forklift buy & sell, 2–10 ton pickup crane rental, and 24/7 recovery across the UAE.'}
+              ? `تواصل مع نمرة يوسف في ${addressDisplay} لتأجير الرافعات الشوكية 1–10 طن، الصيانة، بيع وشراء المستعمل، ونش كرين بيك أب 2–10 طن والريكفري على مدار 24 ساعة.`
+              : `Visit or call Nimra Yousif at ${addressDisplay} for 1–10 ton forklift rental, forklift repair, used forklift buy & sell, 2–10 ton pickup crane rental, and 24/7 recovery across the UAE.`}
           </p>
         </div>
 
@@ -57,7 +59,7 @@ export const Contact: React.FC = () => {
           {/* Contact Details */}
           <div className="lg:col-span-5 bg-white p-7 sm:p-9 rounded-2xl border border-slate-200 shadow-xs space-y-6">
             <h2 className="text-xl font-bold text-slate-900 border-b border-slate-200 pb-4">
-              {isAr ? 'موقع الورشة وبيانات التواصل' : 'Sharjah Office & Dispatch'}
+              {isAr ? 'موقع الورشة وبيانات التواصل' : 'Yard Office & 24/7 Dispatch'}
             </h2>
 
             <div className="space-y-5 text-sm">
@@ -69,9 +71,7 @@ export const Contact: React.FC = () => {
                   <h3 className="font-bold text-slate-900">{isAr ? 'العنوان ونطاق الخدمة' : 'Address & UAE Service Area'}</h3>
                   <p className="text-slate-600 mt-1 leading-relaxed">
                     <strong className="text-slate-900">
-                      {isAr
-                        ? 'المنطقة الصناعية، الشارقة، الإمارات (8C67+WH2)'
-                        : '8C67+WH2 - Industrial Areas - Industrial Area - Sharjah - United Arab Emirates'}
+                      {addressDisplay}
                     </strong>
                     <br />
                     {isAr
@@ -275,13 +275,13 @@ export const Contact: React.FC = () => {
             <div>
               <h2 className="text-lg font-bold text-slate-900">
                 {isAr
-                  ? 'موقعنا على الخريطة: المنطقة الصناعية، الشارقة (8C67+WH2)'
-                  : 'Yard & Workshop Map — Industrial Area, Sharjah (8C67+WH2)'}
+                  ? `موقعنا على الخريطة: ${addressDisplay}`
+                  : `Yard & Workshop Map — ${addressDisplay}`}
               </h2>
-              <p className="text-xs text-slate-500">Coordinates: 25.312312, 55.413938</p>
+              <p className="text-xs text-slate-500">Coordinates: {mapInfo.coordinatesLabel}</p>
             </div>
             <a
-              href="https://maps.google.com/?q=25.312312,55.413938"
+              href={mapInfo.externalHref}
               target="_blank"
               rel="noopener noreferrer"
               className="text-xs font-semibold text-[#A9212A] hover:underline"
@@ -290,9 +290,9 @@ export const Contact: React.FC = () => {
             </a>
           </div>
           <LazyGoogleMap
-            title="Nimra Yousif Forklift Location — Industrial Area, Sharjah (8C67+WH2)"
-            embedSrc="https://maps.google.com/maps?q=25.312312,55.413938&z=15&output=embed"
-            externalHref="https://maps.google.com/?q=25.312312,55.413938"
+            title={`Nimra Yousif Forklift Location — ${addressDisplay}`}
+            embedSrc={mapInfo.embedSrc}
+            externalHref={mapInfo.externalHref}
             heightClass="h-72 sm:h-80"
             isAr={isAr}
           />

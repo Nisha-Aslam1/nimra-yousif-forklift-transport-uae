@@ -10,7 +10,7 @@ import { QuotationPDFModal } from '../components/QuotationPDFModal';
 export const BookingConfirmation: React.FC = () => {
   const [searchParams] = useSearchParams();
   const { lang } = useLanguage();
-  const { buildWaHref } = useSiteSettings();
+  const { settings, buildWaHref } = useSiteSettings();
   const isAr = lang === 'ar';
   const linkTo = (p: string) => toLocalizedPath(p, lang);
   const [isPdfModalOpen, setIsPdfModalOpen] = useState(false);
@@ -70,8 +70,8 @@ export const BookingConfirmation: React.FC = () => {
           <div className="bg-amber-50/70 p-4 rounded-xl text-xs sm:text-sm text-slate-700 leading-relaxed border border-amber-200">
             <strong className="text-slate-900">{isAr ? 'ملاحظة:' : 'Important Notice:'}</strong>{' '}
             {isAr
-              ? 'سيقوم فريق العمليات في القصيص بدبي بمراجعة التوافر والموقع قبل التواصل معك بعرض السعر النهائي.'
-              : 'Our Al Qusais operations desk reviews machine availability, dates, and site access before confirming your formal quote.'}
+              ? `سيقوم فريق العمليات لدينا (${settings.address_ar}) بمراجعة التوافر والموقع قبل التواصل معك بعرض السعر النهائي.`
+              : `Our operations desk (${settings.address_en}) reviews machine availability, dates, and site access before confirming your formal quote.`}
           </div>
 
           <div className="pt-2 flex flex-col sm:flex-row gap-3.5 justify-center">

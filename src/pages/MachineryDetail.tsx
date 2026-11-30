@@ -85,7 +85,12 @@ export const MachineryDetail: React.FC = () => {
             <div className="bg-white border border-slate-200 rounded-2xl overflow-hidden aspect-[4/3] shadow-xs">
               <FleetImage
                 src={selectedImage || machinery.main_image}
-                alt={`${machinery.name_en} (${machinery.capacity}) for rent in Dubai - Nimra Yousif`}
+                alt={
+                  isAr
+                    ? `${machinery.name_ar || machinery.name_en} (${machinery.capacity}) للإيجار في الشارقة ودبي والإمارات - نمرة يوسف`
+                    : `${machinery.name_en} (${machinery.capacity}) for rent in Sharjah, Dubai & UAE - Nimra Yousif`
+                }
+                title={`${machinery.name_en} (${machinery.capacity})`}
                 loading="eager"
                 fetchPriority="high"
                 className="w-full h-full object-cover"
@@ -103,7 +108,15 @@ export const MachineryDetail: React.FC = () => {
                       selectedImage === img ? 'border-[#A9212A]' : 'border-slate-200 opacity-75 hover:opacity-100'
                     }`}
                   >
-                    <FleetImage src={img} alt={`${machinery.name_en} view ${idx + 1}`} className="w-full h-full object-cover" />
+                    <FleetImage
+                      src={img}
+                      alt={
+                        isAr
+                          ? `${machinery.name_ar || machinery.name_en} صورة ${idx + 1} - نمرة يوسف`
+                          : `${machinery.name_en} (${machinery.capacity}) photo ${idx + 1} - Nimra Yousif UAE`
+                      }
+                      className="w-full h-full object-cover"
+                    />
                   </button>
                 ))}
               </div>
@@ -194,8 +207,8 @@ export const MachineryDetail: React.FC = () => {
               <ShieldCheck className="w-5 h-5 text-amber-700 shrink-0" />
               <span>
                 {isAr
-                  ? 'متوفرة للإيجار اليومي والأسبوعي والشهري من ساحتنا في القصيص الصناعية 4 بدبي على مدار 24 ساعة.'
-                  : 'Available for daily, weekly, or monthly hire from our Al Qusais Industrial Area 4 yard in Dubai 24/7, with or without operator.'}
+                  ? `متوفرة للإيجار اليومي والأسبوعي والشهري من ساحتنا (${settings.address_ar}) على مدار 24 ساعة.`
+                  : `Available for daily, weekly, or monthly hire from our yard (${settings.address_en}) 24/7, with or without operator.`}
               </span>
             </div>
           </div>

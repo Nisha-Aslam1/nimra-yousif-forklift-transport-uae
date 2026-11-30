@@ -55,8 +55,8 @@ const translations: Record<string, Record<Language, string>> = {
   },
   step3Title: { en: 'Clear Quote & Scheduling', ar: 'تأكيد السعر والتنسيق' },
   step3Desc: {
-    en: 'Our Al Qusais dispatch desk confirms unit availability and sends clear pricing quickly.',
-    ar: 'يتولى فريق القصيص لدينا تأكيد التوافر وتقديم عرض سعر واضح وسريع لمشروعك.'
+    en: 'Our dispatch desk confirms unit availability and sends clear pricing quickly.',
+    ar: 'يتولى فريق العمليات لدينا تأكيد التوافر وتقديم عرض سعر واضح وسريع لمشروعك.'
   },
   step4Title: { en: '24/7 Delivery to Your Site', ar: 'توصيل للموقع على مدار الساعة' },
   step4Desc: {

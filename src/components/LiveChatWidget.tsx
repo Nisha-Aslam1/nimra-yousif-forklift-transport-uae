@@ -703,8 +703,8 @@ export const LiveChatWidget: React.FC = () => {
                   onChange={(e) => setInitialMessage(e.target.value)}
                   placeholder={
                     isAr
-                      ? 'مثال: نحتاج رافعة شوكية 7 طن لمدة شهر في القصيص...'
-                      : 'e.g. Need a 7 Ton forklift in Al Qusais for 1 month...'
+                      ? 'مثال: نحتاج رافعة شوكية 7 طن لمدة شهر في المنطقة الصناعية الشارقة...'
+                      : 'e.g. Need a 7 Ton forklift in Sharjah Industrial Area for 1 month...'
                   }
                   className="w-full bg-white border border-slate-200 rounded-xl px-3.5 py-2 text-sm text-slate-900 focus:outline-none focus:border-[#A9212A] resize-none"
                 />

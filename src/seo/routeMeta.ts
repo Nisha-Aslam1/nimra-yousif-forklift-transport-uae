@@ -1,3 +1,13 @@
+export interface GallerySEOImage {
+  src: string;
+  altEn: string;
+  altAr: string;
+  titleEn?: string;
+  titleAr?: string;
+  width?: number;
+  height?: number;
+}
+
 export interface RouteSEO {
   titleEn: string;
   titleAr: string;
@@ -8,10 +18,140 @@ export interface RouteSEO {
   image: string;
   imageAltEn: string;
   imageAltAr: string;
+  galleryImages?: GallerySEOImage[];
   indexable?: boolean;
   serviceNameEn?: string;
   serviceNameAr?: string;
 }
+
+export const FLEET_SEO_IMAGES: GallerySEOImage[] = [
+  {
+    src: '/images/nimra-yousif-forklift-og.png',
+    altEn: 'Nimra Yousif Forklift 1 to 10 ton forklift rental, pickup crane and repair services in Sharjah and Dubai UAE',
+    altAr: 'نمرة يوسف لتأجير الرافعات الشوكية 1–10 طن وونش بيك أب وصيانة الرافعات في الشارقة ودبي والإمارات',
+    titleEn: 'Nimra Yousif Forklift Rental & Machinery Fleet UAE',
+    titleAr: 'نمرة يوسف للرافعات الشوكية ومعدات الرفع في الإمارات',
+    width: 1200,
+    height: 630
+  },
+  {
+    src: '/images/fleet/1-to-10-ton-forklift-rental-dubai.webp',
+    altEn: '1 to 10 ton diesel and electric forklift rental fleet in Sharjah and Dubai UAE',
+    altAr: 'أسطول تأجير الرافعات الشوكية من 1 إلى 10 طن ديزل وكهرباء في الشارقة ودبي',
+    titleEn: '1–10 Ton Forklift Rental Fleet UAE',
+    titleAr: 'أسطول تأجير الرافعات الشوكية 1–10 طن',
+    width: 800,
+    height: 600
+  },
+  {
+    src: '/images/fleet/5-ton-forklift-for-rent-dubai.webp',
+    altEn: '5 ton heavy duty diesel forklift for rent in Sharjah, Dubai and across UAE',
+    altAr: 'رافعة شوكية ديزل 5 طن للإيجار في الشارقة ودبي وجميع الإمارات',
+    titleEn: '5 Ton Diesel Forklift Rental UAE',
+    titleAr: 'تأجير رافعة شوكية ديزل 5 طن',
+    width: 800,
+    height: 600
+  },
+  {
+    src: '/images/fleet/10-ton-forklift-for-rent-dubai.webp',
+    altEn: '10 ton heavy forklift rental for industrial yards and ports in UAE',
+    altAr: 'تأجير رافعة شوكية ثقيلة 10 طن للمصانع والموانئ في الإمارات',
+    titleEn: '10 Ton Heavy Forklift Rental UAE',
+    titleAr: 'تأجير رافعة شوكية ثقيلة 10 طن',
+    width: 800,
+    height: 600
+  },
+  {
+    src: '/images/fleet/3-ton-pickup-crane-rental-dubai.webp',
+    altEn: '3 ton pickup crane hiab truck lifting cargo in Sharjah Industrial Area UAE',
+    altAr: 'ونش كرين بيك أب 3 طن لرفع وتحميل المعدات في المنطقة الصناعية بالشارقة',
+    titleEn: '2–10 Ton Pickup Crane Rental Sharjah & Dubai',
+    titleAr: 'تأجير ونش وكرين بيك أب 2–10 طن',
+    width: 800,
+    height: 600
+  },
+  {
+    src: '/images/fleet/truck-mounted-crane-dubai.webp',
+    altEn: 'Truck mounted Hiab crane for heavy site lifting up to 10 ton in UAE',
+    altAr: 'كرين محمل على شاحنة هياب لأعمال الرفع حتى 10 طن في الإمارات',
+    titleEn: 'Truck Mounted Crane Hire UAE',
+    titleAr: 'تأجير كرين شاحنة هياب في الإمارات',
+    width: 800,
+    height: 600
+  },
+  {
+    src: '/images/fleet/forklift-repair-maintenance-dubai.webp',
+    altEn: 'Technician repairing forklift engine and hydraulic system at Nimra Yousif workshop Sharjah',
+    altAr: 'فني صيانة يقوم بإصلاح محرك ونظام هيدروليك رافعة شوكية في ورشة نمرة يوسف بالشارقة',
+    titleEn: 'Forklift Repair & Maintenance Workshop UAE',
+    titleAr: 'ورشة صيانة وإصلاح الرافعات الشوكية',
+    width: 800,
+    height: 600
+  },
+  {
+    src: '/images/fleet/used-forklift-for-sale-dubai.webp',
+    altEn: 'Inspected 1 to 10 ton used forklift for sale in Sharjah and Dubai UAE',
+    altAr: 'رافعة شوكية مستعملة مفحوصة للبيع من 1 إلى 10 طن في الشارقة ودبي',
+    titleEn: 'Inspected Used Forklifts for Sale UAE',
+    titleAr: 'رافعات شوكية مستعملة للبيع في الإمارات',
+    width: 800,
+    height: 600
+  },
+  {
+    src: '/images/fleet/24-7-vehicle-recovery-dubai.webp',
+    altEn: '24/7 heavy vehicle and machinery recovery truck 3 to 10 ton in Sharjah and Dubai',
+    altAr: 'شاحنة ريكفري 3 إلى 10 طن لنقل وسحب المركبات والمعدات على مدار 24 ساعة في الشارقة ودبي',
+    titleEn: '24/7 Heavy Vehicle & Machinery Recovery UAE',
+    titleAr: 'ونش ريكفري ونقل المعدات 24 ساعة',
+    width: 800,
+    height: 600
+  },
+  {
+    src: '/images/fleet/bobcat-skid-steer-rental-dubai.webp',
+    altEn: 'Bobcat skid steer loader rental for site work in Sharjah and Dubai UAE',
+    altAr: 'تأجير بوبكات للأعمال الميدانية والمقاولات في الشارقة ودبي والإمارات',
+    titleEn: 'Bobcat Skid Steer Rental UAE',
+    titleAr: 'تأجير بوبكات في الإمارات',
+    width: 800,
+    height: 600
+  },
+  {
+    src: '/images/fleet/telehandler-boom-loader-dubai.webp',
+    altEn: 'Telehandler boom loader rental for construction and warehouses in UAE',
+    altAr: 'تأجير تلي هاندلر وبوم لودر للمشاريع والمستودعات في الإمارات',
+    titleEn: 'Telehandler & Boom Loader Rental UAE',
+    titleAr: 'تأجير تلي هاندلر وبوم لودر',
+    width: 800,
+    height: 600
+  },
+  {
+    src: '/images/fleet/boom-lift-rental-dubai.webp',
+    altEn: 'Aerial boom lift and manlift rental for elevated work in Sharjah and Dubai',
+    altAr: 'تأجير بوم ليفت ومان ليفت للأعمال المرتفعة في الشارقة ودبي',
+    titleEn: 'Boom Lift & Manlift Rental UAE',
+    titleAr: 'تأجير بوم ليفت ومان ليفت',
+    width: 800,
+    height: 600
+  },
+  {
+    src: '/images/fleet/machinery-transport-trailer-dubai.webp',
+    altEn: 'Machinery transport trailer for forklift and equipment relocation across UAE',
+    altAr: 'مقطورة نقل الرافعات الشوكية والمعدات الثقيلة في جميع الإمارات',
+    titleEn: 'Machinery Transport Trailer UAE',
+    titleAr: 'مقطورة نقل المعدات والرافعات',
+    width: 800,
+    height: 600
+  },
+  {
+    src: '/images/fleet/forklift-fleet-al-qusais-dubai.webp',
+    altEn: 'Nimra Yousif 1 to 10 ton forklift, pickup crane and Bobcat fleet yard in UAE',
+    altAr: 'ساحة أسطول نمرة يوسف من الرافعات الشوكية والونش والبوبكات في الإمارات',
+    titleEn: 'Nimra Yousif Machinery Fleet Yard UAE',
+    titleAr: 'ساحة أسطول معدات نمرة يوسف',
+    width: 800,
+    height: 600
+  }
+];
 
 export const PRIMARY_DOMAIN = 'https://liftfleetuae.com';
 export const SITE_NAME_EN = 'Nimra Yousif Forklift';
@@ -34,6 +174,7 @@ export const ROUTE_SEO_MAP: Record<string, RouteSEO> = {
     image: '/images/nimra-yousif-forklift-og.png',
     imageAltEn: 'Nimra Yousif Forklift logo and 1–10 ton lifting equipment in Dubai, UAE',
     imageAltAr: 'شعار نمرة يوسف للرافعات الشوكية ومعدات الرفع من 1 إلى 10 طن في دبي',
+    galleryImages: FLEET_SEO_IMAGES.slice(1, 9),
     indexable: true
   },
   '/forklift-rental/': {
@@ -48,6 +189,7 @@ export const ROUTE_SEO_MAP: Record<string, RouteSEO> = {
     image: '/images/fleet/5-ton-forklift-for-rent-dubai.webp',
     imageAltEn: '5 ton diesel forklift for rent in Dubai delivered by Nimra Yousif',
     imageAltAr: 'رافعة شوكية ديزل 5 طن للإيجار في دبي من نمرة يوسف',
+    galleryImages: [FLEET_SEO_IMAGES[1], FLEET_SEO_IMAGES[3], FLEET_SEO_IMAGES[13]],
     indexable: true,
     serviceNameEn: 'Forklift Rental (1–10 ton)',
     serviceNameAr: 'تأجير رافعات شوكية من 1 إلى 10 طن'
@@ -62,8 +204,9 @@ export const ROUTE_SEO_MAP: Record<string, RouteSEO> = {
     h1En: 'Pickup Crane Rental in Dubai: 2 to 10 Ton',
     h1Ar: 'تأجير ونش وكرين بيك أب في دبي: 2 إلى 10 طن',
     image: '/images/fleet/3-ton-pickup-crane-rental-dubai.webp',
-    imageAltEn: '3 ton pickup crane lifting cargo at a site in Al Qusais, Dubai',
-    imageAltAr: 'ونش كرين بيك أب 3 طن لرفع وتحميل المعدات في القصيص دبي',
+    imageAltEn: '3 ton pickup crane lifting cargo in Industrial Area, Sharjah',
+    imageAltAr: 'ونش كرين بيك أب 3 طن لرفع وتحميل المعدات في المنطقة الصناعية بالشارقة',
+    galleryImages: [FLEET_SEO_IMAGES[5], FLEET_SEO_IMAGES[12]],
     indexable: true,
     serviceNameEn: 'Pickup Crane Rental (2–10 ton)',
     serviceNameAr: 'تأجير ونش وكرين بيك أب من 2 إلى 10 طن'
@@ -80,6 +223,7 @@ export const ROUTE_SEO_MAP: Record<string, RouteSEO> = {
     image: '/images/fleet/forklift-repair-maintenance-dubai.webp',
     imageAltEn: 'Technician repairing a forklift hydraulic system in Dubai workshop',
     imageAltAr: 'فني صيانة يقوم بإصلاح النظام الهيدروليكي لرافعة شوكية في دبي',
+    galleryImages: [FLEET_SEO_IMAGES[1], FLEET_SEO_IMAGES[13]],
     indexable: true,
     serviceNameEn: 'Forklift Repair & Maintenance',
     serviceNameAr: 'صيانة وإصلاح الرافعات الشوكية'
@@ -94,8 +238,9 @@ export const ROUTE_SEO_MAP: Record<string, RouteSEO> = {
     h1En: 'Used Forklifts: Buy & Sell in Dubai',
     h1Ar: 'رافعات شوكية مستعملة: بيع وشراء في دبي',
     image: '/images/fleet/used-forklift-for-sale-dubai.webp',
-    imageAltEn: 'Inspected used forklift for sale in Al Qusais, Dubai',
-    imageAltAr: 'رافعة شوكية مستعملة مفحوصة للبيع في القصيص دبي',
+    imageAltEn: 'Inspected used forklift for sale in Sharjah & Dubai, UAE',
+    imageAltAr: 'رافعة شوكية مستعملة مفحوصة للبيع في الشارقة ودبي',
+    galleryImages: [FLEET_SEO_IMAGES[2], FLEET_SEO_IMAGES[3], FLEET_SEO_IMAGES[6]],
     indexable: true,
     serviceNameEn: 'Used Forklift Buy & Sell',
     serviceNameAr: 'بيع وشراء الرافعات الشوكية المستعملة'
@@ -112,6 +257,7 @@ export const ROUTE_SEO_MAP: Record<string, RouteSEO> = {
     image: '/images/fleet/forklift-fleet-al-qusais-dubai.webp',
     imageAltEn: 'Nimra Yousif 1 to 10 ton forklift, pickup crane and Bobcat fleet in Dubai',
     imageAltAr: 'أسطول نمرة يوسف من الرافعات الشوكية والونش والبوبكات في دبي',
+    galleryImages: FLEET_SEO_IMAGES.slice(1, 13),
     indexable: true
   },
   '/recovery-services/': {
@@ -126,6 +272,7 @@ export const ROUTE_SEO_MAP: Record<string, RouteSEO> = {
     image: '/images/fleet/24-7-vehicle-recovery-dubai.webp',
     imageAltEn: '3 to 10 ton recovery truck transporting machinery in Dubai',
     imageAltAr: 'شاحنة ريكفري من 3 إلى 10 طن لنقل المعدات والمركبات في دبي',
+    galleryImages: [FLEET_SEO_IMAGES[12], FLEET_SEO_IMAGES[5]],
     indexable: true,
     serviceNameEn: 'Vehicle & Machinery Recovery (3–10 ton)',
     serviceNameAr: 'ونش ريكفري ونقل المعدات 24 ساعة (3–10 طن)'
@@ -145,31 +292,32 @@ export const ROUTE_SEO_MAP: Record<string, RouteSEO> = {
     indexable: true
   },
   '/contact/': {
-    titleEn: 'Contact Nimra Yousif | Al Qusais, Dubai',
-    titleAr: 'اتصل بنا | نمرة يوسف للرافعات الشوكية القصيص دبي',
+    titleEn: 'Contact Nimra Yousif | Industrial Area, Sharjah (8C67+WH2)',
+    titleAr: 'اتصل بنا | نمرة يوسف للرافعات الشوكية المنطقة الصناعية الشارقة',
     descEn:
-      'Visit or call Nimra Yousif in Al Qusais Industrial Area 4, Dubai for forklift rental, repair, used sales, cranes and recovery. Open 24/7.',
+      'Visit or call Nimra Yousif in Industrial Area, Sharjah (8C67+WH2) for forklift rental, repair, used sales, cranes and recovery. Open 24/7.',
     descAr:
-      'تواصل مع نمرة يوسف في منطقة القصيص الصناعية 4 بدبي لتأجير وصيانة وبيع وشراء الرافعات الشوكية والونش والريكفري 24 ساعة.',
+      'تواصل مع نمرة يوسف في المنطقة الصناعية بالشارقة (8C67+WH2) لتأجير وصيانة وبيع وشراء الرافعات الشوكية والونش والريكفري 24 ساعة.',
     h1En: 'Contact Us',
     h1Ar: 'اتصل بنا',
     image: '/images/nimra-yousif-forklift-og.png',
-    imageAltEn: 'Nimra Yousif Forklift yard in Al Qusais Industrial Area 4, Dubai',
-    imageAltAr: 'موقع نمرة يوسف للرافعات الشوكية في القصيص الصناعية 4 بدبي',
+    imageAltEn: 'Nimra Yousif Forklift yard in Industrial Area, Sharjah (8C67+WH2)',
+    imageAltAr: 'موقع نمرة يوسف للرافعات الشوكية في المنطقة الصناعية بالشارقة',
     indexable: true
   },
   '/about/': {
-    titleEn: 'About Nimra Yousif Forklift | Since 2000 Dubai UAE',
-    titleAr: 'من نحن | نمرة يوسف للرافعات الشوكية منذ 2000 دبي',
+    titleEn: 'About Nimra Yousif Forklift | Since 2000 Sharjah & UAE',
+    titleAr: 'من نحن | نمرة يوسف للرافعات الشوكية منذ 2000 الشارقة والإمارات',
     descEn:
-      'Operating from Al Qusais Industrial Area 4, Dubai since 2000, Nimra Yousif supplies 1–10 ton forklifts, pickup cranes, repairs & recovery 24/7.',
+      'Operating from Industrial Area, Sharjah (8C67+WH2) since 2000, Nimra Yousif supplies 1–10 ton forklifts, pickup cranes, repairs & recovery 24/7.',
     descAr:
-      'نعمل من منطقة القصيص الصناعية 4 بدبي منذ عام 2000 في تأجير وصيانة وبيع الرافعات الشوكية والونش والريكفري على مدار 24 ساعة.',
-    h1En: 'About Nimra Yousif Forklift in Dubai',
-    h1Ar: 'عن شركة نمرة يوسف للرافعات الشوكية في دبي',
+      'نعمل من المنطقة الصناعية بالشارقة (8C67+WH2) منذ عام 2000 في تأجير وصيانة وبيع الرافعات الشوكية والونش والريكفري على مدار 24 ساعة.',
+    h1En: 'About Nimra Yousif Forklift in UAE',
+    h1Ar: 'عن شركة نمرة يوسف للرافعات الشوكية في الإمارات',
     image: '/images/fleet/forklift-fleet-al-qusais-dubai.webp',
-    imageAltEn: 'Nimra Yousif Forklift equipment yard in Al Qusais, Dubai',
-    imageAltAr: 'ساحة معدات نمرة يوسف للرافعات الشوكية في القصيص دبي',
+    imageAltEn: 'Nimra Yousif Forklift equipment yard in Industrial Area, Sharjah',
+    imageAltAr: 'ساحة معدات نمرة يوسف للرافعات الشوكية في المنطقة الصناعية بالشارقة',
+    galleryImages: [FLEET_SEO_IMAGES[1], FLEET_SEO_IMAGES[4], FLEET_SEO_IMAGES[6]],
     indexable: true
   },
   '/services/': {
@@ -184,6 +332,7 @@ export const ROUTE_SEO_MAP: Record<string, RouteSEO> = {
     image: '/images/fleet/10-ton-forklift-for-rent-dubai.webp',
     imageAltEn: '10 ton forklift and support fleet services in Dubai UAE',
     imageAltAr: 'خدمات الرافعات الشوكية حتى 10 طن والمعدات في دبي والإمارات',
+    galleryImages: [FLEET_SEO_IMAGES[4], FLEET_SEO_IMAGES[6], FLEET_SEO_IMAGES[7], FLEET_SEO_IMAGES[8], FLEET_SEO_IMAGES[9], FLEET_SEO_IMAGES[10], FLEET_SEO_IMAGES[11]],
     indexable: true
   },
   '/faq/': {
@@ -232,9 +381,9 @@ export const ROUTE_SEO_MAP: Record<string, RouteSEO> = {
     titleEn: 'Quote Request Received | Nimra Yousif Forklift',
     titleAr: 'تم استلام طلب عرض السعر | نمرة يوسف للرافعات الشوكية',
     descEn:
-      'Your equipment rental or service quote request has been received by Nimra Yousif Forklift operations in Al Qusais, Dubai.',
+      'Your equipment rental or service quote request has been received by Nimra Yousif Forklift operations in Sharjah & Dubai, UAE.',
     descAr:
-      'تم استلام طلب تأجير المعدات أو عرض السعر بنجاح لدى فريق نمرة يوسف للرافعات الشوكية في القصيص دبي.',
+      'تم استلام طلب تأجير المعدات أو عرض السعر بنجاح لدى فريق نمرة يوسف للرافعات الشوكية في الشارقة والإمارات.',
     h1En: 'Quote Request Received',
     h1Ar: 'تم استلام طلبك بنجاح',
     image: '/images/fleet/1-to-10-ton-forklift-rental-dubai.webp',
@@ -282,6 +431,7 @@ export interface MachinerySEOInput {
   description_en: string;
   description_ar?: string;
   main_image?: string;
+  gallery?: string[];
   availability_status?: string;
   price?: number | string;
   condition?: string;
@@ -332,36 +482,75 @@ export interface DynamicContactOverrides {
   email?: string;
 }
 
+export function resolveAbsoluteImageUrl(origin: string, imgPath: string): string {
+  return imgPath.startsWith('http') ? imgPath : `${origin}${imgPath}`;
+}
+
+export function buildImageObject(
+  origin: string,
+  imgPath: string,
+  caption: string,
+  name?: string,
+  width = 800,
+  height = 600,
+  representativeOfPage?: boolean
+) {
+  const url = resolveAbsoluteImageUrl(origin, imgPath);
+  const obj: Record<string, any> = {
+    '@type': 'ImageObject',
+    url,
+    contentUrl: url,
+    caption,
+    name: name || caption,
+    width,
+    height
+  };
+  if (representativeOfPage) {
+    obj.representativeOfPage = true;
+  }
+  return obj;
+}
+
 export function buildHomeBusinessNode(origin: string, contact?: DynamicContactOverrides) {
   const telephone = contact?.phone ? contact.phone.replace(/[^\d+]/g, '') || SITE_PHONE : SITE_PHONE;
   const email = contact?.email || SITE_EMAIL;
-  const streetAddress = contact?.address || 'Al Qusais Industrial Area 4, Dubai, United Arab Emirates';
+  const streetAddress = contact?.address || '8C67+WH2 - Industrial Areas - Industrial Area - Sharjah - United Arab Emirates';
+  const isSharjah = !streetAddress.toLowerCase().includes('qusais');
 
   return {
     '@type': ['LocalBusiness', 'Organization'],
     '@id': `${origin}/#business`,
     name: SITE_NAME_EN,
     url: `${origin}/`,
-    logo: `${origin}/images/nimra-yousif-forklift-logo.png`,
-    image: `${origin}/images/nimra-yousif-forklift-og.png`,
+    logo: buildImageObject(
+      origin,
+      '/images/nimra-yousif-forklift-logo.png',
+      'Nimra Yousif Forklift official logo',
+      'Nimra Yousif Forklift Logo',
+      512,
+      512
+    ),
+    image: FLEET_SEO_IMAGES.slice(0, 10).map((img, idx) =>
+      buildImageObject(origin, img.src, img.altEn, img.titleEn, img.width || 800, img.height || 600, idx === 0)
+    ),
     description:
-      'Forklift rental, forklift repair, used forklift buy & sell, pickup cranes and 24/7 recovery in Dubai and across the UAE.',
+      'Forklift rental, forklift repair, used forklift buy & sell, pickup cranes and 24/7 recovery in Sharjah, Dubai and across the UAE.',
     foundingDate: '2000',
     telephone,
     email,
     address: {
       '@type': 'PostalAddress',
       streetAddress,
-      addressLocality: 'Dubai',
-      addressRegion: 'Dubai',
+      addressLocality: isSharjah ? 'Sharjah' : 'Dubai',
+      addressRegion: isSharjah ? 'Sharjah' : 'Dubai',
       addressCountry: 'AE'
     },
     geo: {
       '@type': 'GeoCoordinates',
-      latitude: 25.276987,
-      longitude: 55.396557
+      latitude: isSharjah ? 25.312312 : 25.276987,
+      longitude: isSharjah ? 55.413938 : 55.396557
     },
-    areaServed: ['Dubai', 'Sharjah', 'Ajman', 'Abu Dhabi', 'United Arab Emirates'],
+    areaServed: ['Sharjah', 'Dubai', 'Ajman', 'Abu Dhabi', 'United Arab Emirates'],
     hasOfferCatalog: {
       '@type': 'OfferCatalog',
       name: 'Services',
@@ -430,45 +619,166 @@ export function buildStructuredDataGraph(
   contact?: DynamicContactOverrides
 ) {
   const { isAr, basePath } = stripArPrefix(canonicalPath);
+  const pageUrl = `${origin}${canonicalPath}`;
 
   if (basePath === '/') {
+    const homeSeo = ROUTE_SEO_MAP['/'];
+    const homePrimaryImage = buildImageObject(
+      origin,
+      homeSeo.image,
+      isAr ? homeSeo.imageAltAr : homeSeo.imageAltEn,
+      isAr ? homeSeo.titleAr : homeSeo.titleEn,
+      1200,
+      630,
+      true
+    );
+    const fleetMedia = (homeSeo.galleryImages || FLEET_SEO_IMAGES.slice(1, 9)).map((img) =>
+      buildImageObject(
+        origin,
+        img.src,
+        isAr ? img.altAr : img.altEn,
+        isAr ? img.titleAr || img.altAr : img.titleEn || img.altEn,
+        img.width || 800,
+        img.height || 600
+      )
+    );
+
     return {
       '@context': 'https://schema.org',
-      '@graph': [buildHomeBusinessNode(origin, contact)]
+      '@graph': [
+        {
+          '@type': 'WebSite',
+          '@id': `${origin}/#website`,
+          url: `${origin}/`,
+          name: SITE_NAME_EN,
+          publisher: { '@id': `${origin}/#business` }
+        },
+        buildHomeBusinessNode(origin, contact),
+        {
+          '@type': 'WebPage',
+          '@id': `${pageUrl}#webpage`,
+          url: pageUrl,
+          name: isAr ? homeSeo.titleAr : homeSeo.titleEn,
+          description,
+          inLanguage: isAr ? 'ar-AE' : 'en-AE',
+          isPartOf: { '@id': `${origin}/#website` },
+          about: { '@id': `${origin}/#business` },
+          primaryImageOfPage: homePrimaryImage,
+          image: [homePrimaryImage, ...fleetMedia]
+        }
+      ]
     };
   }
 
   const graph: Record<string, any>[] = [buildBreadcrumbSchema(origin, canonicalPath, isAr)];
   const routeSeo = ROUTE_SEO_MAP[basePath];
 
-  if (routeSeo?.serviceNameEn) {
+  if (machineryItem) {
+    const rawGallery = [
+      machineryItem.main_image || '/images/fleet/1-to-10-ton-forklift-rental-dubai.webp',
+      ...(Array.isArray(machineryItem.gallery) ? machineryItem.gallery : [])
+    ].filter(Boolean);
+    const uniqueImgs = Array.from(new Set(rawGallery));
+    const machineTitle = isAr
+      ? `${machineryItem.name_ar || machineryItem.name_en}${machineryItem.capacity ? ` (${machineryItem.capacity})` : ''}`
+      : `${machineryItem.name_en}${machineryItem.capacity ? ` (${machineryItem.capacity})` : ''}`;
+
+    const machineImageObjects = uniqueImgs.map((imgSrc, idx) =>
+      buildImageObject(
+        origin,
+        imgSrc,
+        isAr
+          ? `${machineryItem.name_ar || machineryItem.name_en} (${machineryItem.capacity || ''}) للإيجار في الشارقة ودبي - نمرة يوسف`
+          : `${machineryItem.name_en}${machineryItem.capacity ? ` (${machineryItem.capacity})` : ''} rental in Sharjah & Dubai UAE - Nimra Yousif`,
+        `${machineTitle} - Photo ${idx + 1}`,
+        800,
+        600,
+        idx === 0
+      )
+    );
+
     graph.push({
-      '@type': 'Service',
-      name: isAr && routeSeo.serviceNameAr ? routeSeo.serviceNameAr : routeSeo.serviceNameEn,
+      '@type': 'WebPage',
+      '@id': `${pageUrl}#webpage`,
+      url: pageUrl,
+      name: machineTitle,
       description,
-      provider: { '@id': `${origin}/#business` },
-      areaServed: ['Dubai', 'Sharjah', 'Ajman', 'Abu Dhabi', 'United Arab Emirates'],
-      url: `${origin}${canonicalPath}`
+      inLanguage: isAr ? 'ar-AE' : 'en-AE',
+      primaryImageOfPage: machineImageObjects[0],
+      image: machineImageObjects
     });
-  } else if (machineryItem && machineryItem.price && machineryItem.condition) {
-    const imgUrl = machineryItem.main_image?.startsWith('http')
-      ? machineryItem.main_image
-      : `${origin}${machineryItem.main_image || '/images/fleet/1-to-10-ton-forklift-rental-dubai.webp'}`;
+
+    if (machineryItem.price && machineryItem.condition) {
+      graph.push({
+        '@type': 'Product',
+        name: machineTitle,
+        description: isAr ? machineryItem.description_ar || machineryItem.description_en : machineryItem.description_en,
+        image: machineImageObjects,
+        itemCondition: machineryItem.condition,
+        brand: { '@type': 'Brand', name: SITE_NAME_EN },
+        offers: {
+          '@type': 'Offer',
+          price: String(machineryItem.price),
+          priceCurrency: 'AED',
+          availability: 'https://schema.org/InStock',
+          url: pageUrl
+        }
+      });
+    } else {
+      graph.push({
+        '@type': 'Service',
+        name: machineTitle,
+        description: isAr ? machineryItem.description_ar || machineryItem.description_en : machineryItem.description_en,
+        image: machineImageObjects,
+        provider: { '@id': `${origin}/#business` },
+        areaServed: ['Sharjah', 'Dubai', 'Ajman', 'Abu Dhabi', 'United Arab Emirates'],
+        url: pageUrl
+      });
+    }
+  } else if (routeSeo) {
+    const primaryImg = buildImageObject(
+      origin,
+      routeSeo.image,
+      isAr ? routeSeo.imageAltAr : routeSeo.imageAltEn,
+      isAr ? routeSeo.titleAr : routeSeo.titleEn,
+      routeSeo.image.endsWith('-og.png') ? 1200 : 800,
+      routeSeo.image.endsWith('-og.png') ? 630 : 600,
+      true
+    );
+    const extraImgs = (routeSeo.galleryImages || []).map((img) =>
+      buildImageObject(
+        origin,
+        img.src,
+        isAr ? img.altAr : img.altEn,
+        isAr ? img.titleAr || img.altAr : img.titleEn || img.altEn,
+        img.width || 800,
+        img.height || 600
+      )
+    );
+    const pageImages = [primaryImg, ...extraImgs];
+
     graph.push({
-      '@type': 'Product',
-      name: `${machineryItem.name_en}${machineryItem.capacity ? ` (${machineryItem.capacity})` : ''}`,
-      description: machineryItem.description_en,
-      image: imgUrl,
-      itemCondition: machineryItem.condition,
-      brand: { '@type': 'Brand', name: SITE_NAME_EN },
-      offers: {
-        '@type': 'Offer',
-        price: String(machineryItem.price),
-        priceCurrency: 'AED',
-        availability: 'https://schema.org/InStock',
-        url: `${origin}${canonicalPath}`
-      }
+      '@type': 'WebPage',
+      '@id': `${pageUrl}#webpage`,
+      url: pageUrl,
+      name: isAr ? routeSeo.titleAr : routeSeo.titleEn,
+      description,
+      inLanguage: isAr ? 'ar-AE' : 'en-AE',
+      primaryImageOfPage: primaryImg,
+      image: pageImages
     });
+
+    if (routeSeo.serviceNameEn) {
+      graph.push({
+        '@type': 'Service',
+        name: isAr && routeSeo.serviceNameAr ? routeSeo.serviceNameAr : routeSeo.serviceNameEn,
+        description,
+        image: pageImages,
+        provider: { '@id': `${origin}/#business` },
+        areaServed: ['Sharjah', 'Dubai', 'Ajman', 'Abu Dhabi', 'United Arab Emirates'],
+        url: pageUrl
+      });
+    }
   }
 
   return {

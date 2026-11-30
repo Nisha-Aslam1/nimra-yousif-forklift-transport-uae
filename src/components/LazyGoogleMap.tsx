@@ -1,9 +1,10 @@
 import React, { useState } from 'react';
 import { MapPin, ExternalLink } from 'lucide-react';
+import { getLocationMapInfo, useSiteSettings } from '../context/SiteSettingsContext';
 
 interface LazyGoogleMapProps {
   title: string;
-  embedSrc: string;
+  embedSrc?: string;
   externalHref?: string;
   heightClass?: string;
   isAr?: boolean;
@@ -12,18 +13,23 @@ interface LazyGoogleMapProps {
 export const LazyGoogleMap: React.FC<LazyGoogleMapProps> = ({
   title,
   embedSrc,
-  externalHref = 'https://maps.google.com/?q=25.312312,55.413938',
+  externalHref,
   heightClass = 'h-44',
   isAr = false
 }) => {
   const [loaded, setLoaded] = useState(false);
+  const { settings } = useSiteSettings();
+  const mapInfo = getLocationMapInfo(settings.address_en);
+  const finalEmbedSrc = embedSrc || mapInfo.embedSrc;
+  const finalExternalHref = externalHref || mapInfo.externalHref;
+  const addressDisplay = isAr ? settings.address_ar : settings.address_en;
 
   if (loaded) {
     return (
       <div className={`w-full ${heightClass} bg-slate-100`}>
         <iframe
           title={title}
-          src={embedSrc}
+          src={finalEmbedSrc}
           width="100%"
           height="100%"
           style={{ border: 0 }}
@@ -52,10 +58,10 @@ export const LazyGoogleMap: React.FC<LazyGoogleMapProps> = ({
           <MapPin className="w-4 h-4" />
         </div>
         <div className="space-y-0.5">
-          <p className="text-xs sm:text-sm font-bold text-slate-900">
-            {isAr ? 'المنطقة الصناعية، الشارقة (8C67+WH2)' : 'Industrial Area, Sharjah (8C67+WH2)'}
+          <p className="text-xs sm:text-sm font-bold text-slate-900 leading-snug">
+            {addressDisplay}
           </p>
-          <p className="text-[11px] font-mono text-slate-600 tabular-nums">25.312312, 55.413938</p>
+          <p className="text-[11px] font-mono text-slate-600 tabular-nums">{mapInfo.coordinatesLabel}</p>
         </div>
         <div className="flex flex-wrap items-center justify-center gap-2">
           <button
@@ -66,7 +72,7 @@ export const LazyGoogleMap: React.FC<LazyGoogleMapProps> = ({
             {isAr ? 'عرض الخريطة التفاعلية' : 'Load Interactive Map'}
           </button>
           <a
-            href={externalHref}
+            href={finalExternalHref}
             target="_blank"
             rel="noopener noreferrer"
             className="bg-white hover:bg-slate-50 text-slate-800 font-semibold px-3 py-2 rounded-lg text-xs border border-slate-300 inline-flex items-center gap-1 transition-colors"

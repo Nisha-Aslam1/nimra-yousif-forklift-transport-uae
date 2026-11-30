@@ -12,6 +12,7 @@ import {
   AlertCircle
 } from 'lucide-react';
 import { useLanguage } from '../context/LanguageContext';
+import { useSiteSettings } from '../context/SiteSettingsContext';
 
 interface LiveCallOverlayProps {
   isOpen: boolean;
@@ -41,6 +42,7 @@ export const LiveCallOverlay: React.FC<LiveCallOverlayProps> = ({
   visitorName
 }) => {
   const { lang } = useLanguage();
+  const { settings } = useSiteSettings();
   const isAr = lang === 'ar';
 
   const [callStatus, setCallStatusState] = useState<CallStatus>('initializing');
@@ -562,11 +564,11 @@ export const LiveCallOverlay: React.FC<LiveCallOverlayProps> = ({
 
         <div className="space-y-1">
           <h2 className="text-lg font-bold text-white tracking-tight">
-            {isAr ? 'عمليات نمرة يوسف دبي' : 'Nimra Yousif Dispatch Desk'}
+            {isAr ? 'عمليات نمرة يوسف · الإمارات' : 'Nimra Yousif Dispatch Desk'}
           </h2>
           <p className="text-xs text-amber-300/90 font-medium">{statusText}</p>
-          <p className="text-[11px] text-white/60">
-            {isAr ? 'القصيص الصناعية 4 · دبي · الإمارات' : 'Al Qusais Industrial 4 · Dubai · UAE'}
+          <p className="text-[11px] text-white/60 px-2">
+            {isAr ? settings.address_ar : settings.address_en}
           </p>
         </div>
 

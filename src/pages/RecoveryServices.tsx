@@ -11,6 +11,7 @@ export const RecoveryServices: React.FC = () => {
   const { lang } = useLanguage();
   const { settings, telHref, buildWaHref } = useSiteSettings();
   const isAr = lang === 'ar';
+  const addressDisplay = isAr ? settings.address_ar : settings.address_en;
   const linkTo = (p: string) => toLocalizedPath(p, lang);
 
   const features = [
@@ -30,10 +31,10 @@ export const RecoveryServices: React.FC = () => {
     },
     {
       num: '03',
-      title: isAr ? 'نقل المعدات من ورشة القصيص وإليها' : 'Workshop Transfers & Site Mobilization',
+      title: isAr ? 'نقل المعدات من ورشتنا وإليها' : 'Workshop Transfers & Site Mobilization',
       desc: isAr
-        ? 'تحميل ونقل المعدات بين موقع العمل وورشتنا في القصيص الصناعية 4 بدبي لإجراء الصيانة أو الاستبدال.'
-        : 'Seamless equipment pickup and return between job sites and our Al Qusais Industrial Area 4 workshop or industrial free zones.'
+        ? `تحميل ونقل المعدات بين موقع العمل وورشتنا (${addressDisplay}) لإجراء الصيانة أو الاستبدال.`
+        : `Seamless equipment pickup and return between job sites and our workshop (${addressDisplay}) or industrial free zones.`
     },
     {
       num: '04',
@@ -132,7 +133,7 @@ export const RecoveryServices: React.FC = () => {
                 <Clock className="w-4 h-4 text-amber-700" /> Open 24/7
               </span>
               <span className="flex items-center gap-1.5">
-                <MapPin className="w-4 h-4 text-amber-700" /> Al Qusais Yard Dispatch
+                <MapPin className="w-4 h-4 text-amber-700 shrink-0" /> {addressDisplay}
               </span>
               <span className="flex items-center gap-1.5">
                 <CheckCircle2 className="w-4 h-4 text-amber-700" /> Since 2000

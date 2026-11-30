@@ -34,14 +34,14 @@ export const Services: React.FC = () => {
         ? 'تأجير ونش وكرين بيك أب 2 إلى 10 طن لأعمال التحميل والتنزيل ورفع المعدات والمواد في دبي والشارقة وعجمان وأبوظبي.'
         : 'Hire a 2–10 ton pickup crane (Hiab crane truck) in Dubai and across the UAE for loading, unloading, and site lifting.',
       image: '/images/fleet/3-ton-pickup-crane-rental-dubai.webp',
-      alt: isAr ? 'ونش كرين بيك أب في دبي' : '3 ton pickup crane rental lifting cargo in Al Qusais, Dubai',
+      alt: isAr ? 'ونش كرين بيك أب في الشارقة والإمارات' : '3 ton pickup crane rental lifting cargo in UAE',
       link: linkTo('/pickup-crane-rental/'),
       cta: isAr ? 'استكشف تأجير ونش بيك أب' : 'Explore Pickup Crane Rental'
     },
     {
       num: '03',
       title: isAr ? 'صيانة وإصلاح الرافعات الشوكية' : 'Forklift Repair & Maintenance',
-      meta: 'Engine · Hydraulics · Electrical · Al Qusais Workshop',
+      meta: 'Engine · Hydraulics · Electrical · Sharjah Workshop',
       desc: isAr
         ? 'فحص وصيانة المحركات والأنظمة الهيدروليكية والكهربائية وإصلاح الأعطال الميدانية على مدار 24 ساعة بأيدي فنيين ذوي خبرة.'
         : 'Experienced technicians for engine overhauls, hydraulic cylinders, transmission service, electrical diagnostics, and 24/7 breakdown repair.',
@@ -58,7 +58,7 @@ export const Services: React.FC = () => {
         ? 'شراء وبيع الرافعات الشوكية المستعملة المفحوصة من 1 إلى 10 طن بحالة واضحة وأسعار عادلة في دبي والإمارات.'
         : 'Buy inspected used forklifts (1–10 ton) or sell your old forklift in Dubai and across the UAE with clear condition checks.',
       image: '/images/fleet/used-forklift-for-sale-dubai.webp',
-      alt: isAr ? 'رافعة شوكية مستعملة للبيع في دبي' : 'Used forklift for sale in Al Qusais, Dubai',
+      alt: isAr ? 'رافعة شوكية مستعملة للبيع في الإمارات' : 'Used forklift for sale in Sharjah & Dubai, UAE',
       link: linkTo('/used-forklifts/'),
       cta: isAr ? 'استكشف البيع والشراء' : 'Explore Used Forklifts'
     },
@@ -82,7 +82,7 @@ export const Services: React.FC = () => {
         ? 'تأجير معدات بوبكات، تلي هاندلر (بوم لودر)، وبوم ليفت للأعمال الإنشائية والصناعية في دبي والشارقة وأبوظبي.'
         : 'Complete heavy equipment catalogue including Bobcat skid steers, telehandler (boom loader), aerial boom lifts, and trailers.',
       image: '/images/fleet/forklift-fleet-al-qusais-dubai.webp',
-      alt: isAr ? 'أسطول معدات نمرة يوسف في القصيص دبي' : 'Nimra Yousif forklift and construction equipment fleet in Dubai',
+      alt: isAr ? 'أسطول معدات نمرة يوسف في الشارقة والإمارات' : 'Nimra Yousif forklift and construction equipment fleet in UAE',
       link: linkTo('/fleet/'),
       cta: isAr ? 'تصفح الأسطول الكامل' : 'Browse Complete Fleet'
     }
@@ -100,8 +100,8 @@ export const Services: React.FC = () => {
           </h1>
           <p className="text-slate-600 text-base leading-relaxed">
             {isAr
-              ? 'من القصيص الصناعية 4 بدبي، نقدم تأجير الرافعات الشوكية 1–10 طن، صيانة وإصلاح، بيع وشراء المستعمل، ونش بيك أب 2–10 طن وريكفري 24 ساعة في الإمارات.'
-              : 'Operating from Al Qusais Industrial Area 4, Dubai since 2000, we deliver 24/7 forklift rental (1–10 ton), forklift repair, used forklift buy & sell, 2–10 ton pickup cranes, Bobcat, telehandler, boom lift, and 3–10 ton recovery across the UAE.'}
+              ? `من مقرنا (${settings.address_ar})، نقدم تأجير الرافعات الشوكية 1–10 طن، صيانة وإصلاح، بيع وشراء المستعمل، ونش بيك أب 2–10 طن وريكفري 24 ساعة في الإمارات.`
+              : `Operating from ${settings.address_en} since 2000, we deliver 24/7 forklift rental (1–10 ton), forklift repair, used forklift buy & sell, 2–10 ton pickup cranes, Bobcat, telehandler, boom lift, and 3–10 ton recovery across the UAE.`}
           </p>
         </div>
 
@@ -145,12 +145,12 @@ export const Services: React.FC = () => {
         <div className="bg-white border border-slate-200 rounded-2xl p-8 sm:p-10 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
           <div className="lg:col-span-8 space-y-4">
             <h2 className="text-2xl font-extrabold text-slate-900 tracking-tight">
-              {isAr ? 'خدمة 24/7 في القصيص ودبي والشارقة وعجمان وأبوظبي' : '24/7 Al Qusais Yard, Experienced Technicians & UAE Coverage'}
+              {isAr ? 'خدمة 24/7 في الشارقة ودبي وعجمان وأبوظبي' : '24/7 Yard Dispatch, Experienced Technicians & UAE Coverage'}
             </h2>
             <p className="text-slate-600 text-sm leading-relaxed">
               {isAr
-                ? 'كل معدة يتم تجهيزها وفحصها في ورشتنا بالقصيص الصناعية 4 بدبي مع خدمة طوارئ على مدار 24 ساعة في دبي، الشارقة، عجمان وأبوظبي.'
-                : 'Every machine supplied by Nimra Yousif is prepared at our Al Qusais Industrial Area 4 workshop in Dubai and supported by experienced technicians 24/7 across Dubai, Sharjah, Ajman, Abu Dhabi, and the UAE.'}
+                ? `كل معدة يتم تجهيزها وفحصها في ورشتنا (${settings.address_ar}) مع خدمة طوارئ على مدار 24 ساعة في الشارقة، دبي، عجمان وأبوظبي.`
+                : `Every machine supplied by Nimra Yousif is prepared at our workshop (${settings.address_en}) and supported by experienced technicians 24/7 across Sharjah, Dubai, Ajman, Abu Dhabi, and the UAE.`}
             </p>
             <div className="flex flex-wrap gap-6 pt-2 text-xs font-semibold text-slate-700">
               <span className="flex items-center gap-1.5">

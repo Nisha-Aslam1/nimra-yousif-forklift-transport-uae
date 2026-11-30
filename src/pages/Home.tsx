@@ -6,7 +6,7 @@ import { ForkliftAnimation } from '../components/ForkliftAnimation';
 import { FleetImage } from '../components/FleetImage';
 import { toLocalizedPath } from '../seo/routeMeta';
 import { trackEvent } from '../utils/analytics';
-import { useSiteSettings } from '../context/SiteSettingsContext';
+import { getLocationMapInfo, useSiteSettings } from '../context/SiteSettingsContext';
 import { LazyGoogleMap } from '../components/LazyGoogleMap';
 
 export const Home: React.FC = () => {
@@ -15,6 +15,7 @@ export const Home: React.FC = () => {
   const isAr = lang === 'ar';
   const linkTo = (p: string) => toLocalizedPath(p, lang);
   const addressDisplay = isAr ? settings.address_ar : settings.address_en;
+  const mapInfo = getLocationMapInfo(settings.address_en);
 
   const emirates = [
     {
@@ -104,8 +105,8 @@ export const Home: React.FC = () => {
             <div className="lg:col-span-7 space-y-6 order-2 lg:order-1 text-center lg:text-left">
               <p className="text-amber-700 font-bold tracking-wider uppercase text-xs sm:text-sm">
                 {isAr
-                  ? 'نمرة يوسف للرافعات الشوكية — المنطقة الصناعية الشارقة (8C67+WH2) · منذ عام 2000 · 24/7'
-                  : 'Nimra Yousif Forklift — Industrial Area, Sharjah (8C67+WH2) · Since 2000'}
+                  ? `نمرة يوسف للرافعات الشوكية — ${addressDisplay} · منذ عام 2000`
+                  : `Nimra Yousif Forklift — ${addressDisplay} · Since 2000`}
               </p>
 
               <h1 className="text-3xl sm:text-5xl lg:text-[3.25rem] font-extrabold tracking-tight text-slate-900 leading-[1.12] max-w-2xl mx-auto lg:mx-0 text-balance">
@@ -116,8 +117,8 @@ export const Home: React.FC = () => {
 
               <p className="text-base sm:text-lg text-slate-600 font-normal leading-relaxed max-w-xl mx-auto lg:mx-0">
                 {isAr
-                  ? 'نقدم خدمة تأجير رافعات شوكية من 1 إلى 10 طن، صيانة رافعات شوكية، رافعات شوكية مستعملة للبيع، ونش كرين بيك أب 2–10 طن، بوبكات، تلي هاندلر، بوم ليفت وونش ريكفري 24 ساعة من المنطقة الصناعية بالشارقة (8C67+WH2) في جميع الإمارات منذ عام 2000.'
-                  : 'Operating from Industrial Area, Sharjah (8C67+WH2) since 2000, Nimra Yousif provides dependable forklift rental (1–10 ton), forklift services across the UAE, forklift repair, used forklift for sale inventory, 2–10 ton pickup crane rental, Bobcat, telehandler, boom lift and 24/7 vehicle recovery.'}
+                  ? `نقدم خدمة تأجير رافعات شوكية من 1 إلى 10 طن، صيانة رافعات شوكية، رافعات شوكية مستعملة للبيع، ونش كرين بيك أب 2–10 طن، بوبكات، تلي هاندلر، بوم ليفت وونش ريكفري 24 ساعة من مقرنا (${addressDisplay}) في جميع الإمارات منذ عام 2000.`
+                  : `Operating from ${addressDisplay} since 2000, Nimra Yousif provides dependable forklift rental (1–10 ton), forklift services across the UAE, forklift repair, used forklift for sale inventory, 2–10 ton pickup crane rental, Bobcat, telehandler, boom lift and 24/7 vehicle recovery.`}
               </p>
 
               <div className="flex flex-wrap items-center justify-center lg:justify-start gap-3.5 pt-2">
@@ -261,15 +262,15 @@ export const Home: React.FC = () => {
             <div className="lg:col-span-7 space-y-6">
               <div className="space-y-3">
                 <span className="text-amber-700 font-bold uppercase tracking-widest text-xs">
-                  {isAr ? 'المنطقة الصناعية · الشارقة (8C67+WH2)' : 'Industrial Area · Sharjah (8C67+WH2)'}
+                  {addressDisplay}
                 </span>
                 <h2 className="text-3xl sm:text-4xl font-extrabold text-slate-900 tracking-tight">
                   {isAr ? 'معدات المواقع والريكفري على مدار 24 ساعة في الإمارات' : 'Site Support Equipment & 24/7 Vehicle Recovery UAE'}
                 </h2>
                 <p className="text-slate-600 text-base leading-relaxed">
                   {isAr
-                    ? 'بالإضافة إلى تأجير وصيانة الرافعات الشوكية من المنطقة الصناعية بالشارقة (8C67+WH2)، نوفر بوبكات، تلي هاندلر (بوم لودر)، بوم ليفت، ومقطورات نقل وريكفري بقدرة 3 إلى 10 طن للمستودعات وشركات المقاولات والمصانع.'
-                    : 'Alongside our core Sharjah Industrial Area (8C67+WH2) forklift yard and workshop, we supply Bobcat skid steers, telehandlers (boom loaders), aerial boom lifts, and 3–10 ton heavy vehicle and machinery recovery trailers across Sharjah, Dubai, Ajman, and Abu Dhabi.'}
+                    ? `بالإضافة إلى تأجير وصيانة الرافعات الشوكية من مقرنا في ${addressDisplay}، نوفر بوبكات، تلي هاندلر (بوم لودر)، بوم ليفت، ومقطورات نقل وريكفري بقدرة 3 إلى 10 طن للمستودعات وشركات المقاولات والمصانع.`
+                    : `Alongside our core yard and workshop (${addressDisplay}), we supply Bobcat skid steers, telehandlers (boom loaders), aerial boom lifts, and 3–10 ton heavy vehicle and machinery recovery trailers across Sharjah, Dubai, Ajman, and Abu Dhabi.`}
                 </p>
               </div>
 
@@ -339,9 +340,9 @@ export const Home: React.FC = () => {
 
               <div className="rounded-xl overflow-hidden border border-slate-200 bg-slate-100">
                 <LazyGoogleMap
-                  title="Nimra Yousif Forklift Industrial Area Sharjah (8C67+WH2) Map"
-                  embedSrc="https://www.google.com/maps?q=25.312312,55.413938&z=16&output=embed"
-                  externalHref="https://maps.google.com/?q=25.312312,55.413938"
+                  title={`Nimra Yousif Forklift — ${addressDisplay}`}
+                  embedSrc={mapInfo.embedSrc}
+                  externalHref={mapInfo.externalHref}
                   heightClass="h-44"
                   isAr={isAr}
                 />

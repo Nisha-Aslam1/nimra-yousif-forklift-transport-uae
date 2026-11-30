@@ -39,8 +39,8 @@ export const RepairServices: React.FC = () => {
       num: '04',
       title: isAr ? 'إصلاح الأعطال الميدانية وتوفير قطع الغيار' : 'On-Site Breakdown Repair & Spare Parts',
       desc: isAr
-        ? 'فحص وإصلاح الأعطال في موقع العمل وتوفير قطع غيار الرافعات الشوكية في القصيص دبي والإمارات على مدار 24/7.'
-        : 'On-site forklift repair across Dubai, Sharjah, Ajman, and Abu Dhabi plus forklift spare parts supply from Al Qusais Industrial Area 4.'
+        ? `فحص وإصلاح الأعطال في موقع العمل وتوفير قطع غيار الرافعات الشوكية انطلاقاً من ورشتنا (${settings.address_ar}) على مدار 24/7.`
+        : `On-site forklift repair across Sharjah, Dubai, Ajman, and Abu Dhabi plus spare parts supply from our workshop (${settings.address_en}).`
     }
   ];
 
@@ -48,7 +48,7 @@ export const RepairServices: React.FC = () => {
     ? [
         {
           q: 'هل تقومون بصيانة الرافعات الشوكية في موقع العمل أم في الورشة؟',
-          a: 'نوفر الخدمتين: ورشة متكاملة في القصيص الصناعية 4 بدبي بالإضافة إلى فنيين متحركين لإصلاح الأعطال في موقع عملك.'
+          a: `نوفر الخدمتين: ورشة متكاملة في مقرنا (${settings.address_ar}) بالإضافة إلى فنيين متحركين لإصلاح الأعطال في موقع عملك.`
         },
         {
           q: 'ما أنواع الأعطال التي يصلحها فنيو الصيانة لديكم؟',
@@ -65,8 +65,8 @@ export const RepairServices: React.FC = () => {
       ]
     : [
         {
-          q: 'Do you provide on-site forklift repair across Dubai and the UAE?',
-          a: 'Yes. We run mobile repair technicians for on-site forklift breakdown repair as well as a dedicated workshop in Al Qusais Industrial Area 4, Dubai.'
+          q: 'Do you provide on-site forklift repair across Sharjah, Dubai and the UAE?',
+          a: `Yes. We run mobile repair technicians for on-site forklift breakdown repair as well as a dedicated workshop at ${settings.address_en}.`
         },
         {
           q: 'Which forklift faults do your technicians fix?',
@@ -89,15 +89,15 @@ export const RepairServices: React.FC = () => {
         <div className="bg-white border border-slate-200 rounded-2xl p-7 sm:p-10 lg:p-12 shadow-xs grid grid-cols-1 lg:grid-cols-2 gap-10 items-center">
           <div className="space-y-5">
             <span className="text-amber-700 font-bold uppercase tracking-widest text-xs">
-              {isAr ? 'نمرة يوسف · صيانة الرافعات الشوكية منذ عام 2000' : 'Nimra Yousif · Al Qusais Workshop Since 2000'}
+              {isAr ? 'نمرة يوسف · صيانة الرافعات الشوكية منذ عام 2000' : 'Nimra Yousif · UAE Workshop Since 2000'}
             </span>
             <h1 className="text-3xl sm:text-5xl font-extrabold text-slate-900 tracking-tight leading-tight">
-              {isAr ? 'صيانة وإصلاح الرافعات الشوكية في دبي' : 'Forklift Repair & Maintenance in Dubai'}
+              {isAr ? 'صيانة وإصلاح الرافعات الشوكية في الشارقة ودبي والإمارات' : 'Forklift Repair & Maintenance in Sharjah, Dubai & UAE'}
             </h1>
             <p className="text-slate-600 text-base leading-relaxed">
               {isAr
-                ? 'نقدم خدمات صيانة رافعات شوكية في دبي والإمارات تشمل إصلاح الأعطال الميدانية، الهيدروليك، المحركات، الكهرباء، توفير قطع غيار الرافعات وعقود الصيانة السنوية في ورشتنا بالقصيص ومواقع العمل على مدار 24 ساعة.'
-                : 'Dependable forklift repair in Dubai and ongoing forklift maintenance across the UAE since 2000. Our experienced technicians handle on-site forklift repair, breakdown recovery, hydraulic and engine faults, electrical diagnostics, forklift spare parts in Dubai, and annual maintenance contracts 24/7.'}
+                ? `نقدم خدمات صيانة رافعات شوكية في الإمارات تشمل إصلاح الأعطال الميدانية، الهيدروليك، المحركات، الكهرباء، توفير قطع غيار الرافعات وعقود الصيانة السنوية في ورشتنا (${settings.address_ar}) ومواقع العمل على مدار 24 ساعة.`
+                : `Dependable forklift repair and ongoing forklift maintenance across Sharjah, Dubai and the UAE since 2000. Our experienced technicians handle on-site forklift repair, breakdown recovery, hydraulic and engine faults, electrical diagnostics, and annual maintenance contracts from ${settings.address_en} 24/7.`}
             </p>
             <div className="flex flex-wrap gap-3.5 pt-2">
               <Link
@@ -160,7 +160,7 @@ export const RepairServices: React.FC = () => {
         <div className="bg-white border border-slate-200 rounded-2xl p-8 sm:p-10 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
           <div className="lg:col-span-8 space-y-4">
             <h2 className="text-2xl font-extrabold text-slate-900 tracking-tight">
-              {isAr ? 'ورشة القصيص الصناعية 4 — صيانة على مدار الساعة' : 'Al Qusais Industrial Area 4 Workshop & 24/7 Breakdown Support'}
+              {isAr ? `${settings.address_ar} — صيانة على مدار الساعة` : `${settings.address_en} · Workshop & 24/7 Support`}
             </h2>
             <p className="text-slate-600 text-sm leading-relaxed">
               {isAr

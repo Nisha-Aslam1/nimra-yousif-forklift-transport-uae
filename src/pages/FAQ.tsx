@@ -20,22 +20,22 @@ export const FAQ: React.FC = () => {
         : 'We supply diesel and electric forklifts from 1 to 10 ton (2.5T, 3T, 5T, 7T, and 10T), 2–10 ton pickup cranes (Hiab crane trucks), Bobcat loaders, telehandlers (boom loaders), aerial boom lifts, trailers, and 3–10 ton recovery trucks.'
     },
     {
-      q: isAr ? 'هل تقدمون خدمات صيانة وإصلاح الرافعات الشوكية؟' : 'Do you provide forklift repair and maintenance services?',
+      q: isAr ? 'هل تقومون بصيانة وإصلاح الرافعات الشوكية؟' : 'Do you provide forklift repair and maintenance services?',
       a: isAr
-        ? 'نعم، يقدم فريقنا من الفنيين ذوي الخبرة خدمات فحص وصيانة المحركات والهيدروليك والكهرباء وإصلاح الأعطال في ورشتنا بالقصيص الصناعية 4 بدبي وفي مواقع العمل على مدار 24/7.'
-        : 'Yes, our experienced technicians handle engine repairs, hydraulic faults, electrical diagnostics, preventive maintenance, and field breakdown servicing from our Al Qusais Industrial Area 4 workshop 24/7.'
+        ? `نعم، يقدم فريقنا من الفنيين ذوي الخبرة خدمات فحص وصيانة المحركات والهيدروليك والكهرباء وإصلاح الأعطال في ورشتنا (${settings.address_ar}) وفي مواقع العمل على مدار 24/7.`
+        : `Yes, our experienced technicians handle engine repairs, hydraulic faults, electrical diagnostics, preventive maintenance, and field breakdown servicing from our workshop (${settings.address_en}) 24/7.`
     },
     {
-      q: isAr ? 'هل تقومون ببيع وشراء الرافعات الشوكية المستعملة؟' : 'Do you buy and sell used forklifts in Dubai?',
+      q: isAr ? 'هل تقومون ببيع وشراء الرافعات الشوكية المستعملة؟' : 'Do you buy and sell used forklifts in UAE?',
       a: isAr
-        ? 'نعم، نقوم بشراء الرافعات الشوكية المستعملة بتقييم عادل ونوفر رافعات مستعملة مفحوصة من 1 إلى 10 طن بحالة واضحة في دبي والإمارات.'
-        : 'Yes. Whether you want to sell your used forklift or buy an inspected used 1–10 ton unit in Dubai or across the UAE, we provide transparent condition checks and fair valuations.'
+        ? 'نعم، نقوم بشراء الرافعات الشوكية المستعملة بتقييم عادل ونوفر رافعات مستعملة مفحوصة من 1 إلى 10 طن بحالة واضحة في الشارقة ودبي والإمارات.'
+        : 'Yes. Whether you want to sell your used forklift or buy an inspected used 1–10 ton unit in Sharjah, Dubai, or across the UAE, we provide transparent condition checks and fair valuations.'
     },
     {
       q: isAr ? 'ما هي مناطق الإمارات التي تغطيها خدماتكم؟' : 'Which areas and Emirates do you serve?',
       a: isAr
-        ? 'نعمل منذ عام 2000 على مدار 24/7 من منطقة القصيص الصناعية 4 بدبي ونغطي دبي، الشارقة، عجمان، أبوظبي وكافة الإمارات.'
-        : 'Operating since 2000 from Al Qusais Industrial Area 4 in Dubai, we provide 24/7 service across Dubai, Sharjah, Ajman, Abu Dhabi, and the wider UAE.'
+        ? `نعمل منذ عام 2000 على مدار 24/7 من مقرنا (${settings.address_ar}) ونغطي الشارقة، دبي، عجمان، أبوظبي وكافة الإمارات.`
+        : `Operating since 2000 from ${settings.address_en}, we provide 24/7 service across Sharjah, Dubai, Ajman, Abu Dhabi, and the wider UAE.`
     },
     {
       q: isAr ? 'كيف يمكنني طلب عرض سعر أو ونش ريكفري 24 ساعة؟' : 'How do I request a quote or 24/7 vehicle recovery?',
