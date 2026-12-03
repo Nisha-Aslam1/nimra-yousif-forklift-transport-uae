@@ -148,7 +148,8 @@ export const RecoveryServices: React.FC = () => {
               {isAr ? 'تأجير ونش بيك أب' : 'Pickup Crane Rental Dubai'}
             </Link>
             <Link
-              to={linkTo('/get-a-quote/?category=transport')}
+              to={linkTo('/get-a-quote/')}
+              state={{ category: 'transport' }}
               className="bg-[#A9212A] hover:bg-[#8E1B22] text-white font-semibold px-6 py-3 rounded-xl text-xs transition-colors flex items-center gap-1.5"
             >
               <span>{isAr ? 'اطلب عرض سعر النقل أو الريكفري' : 'Request Recovery Quote'}</span>

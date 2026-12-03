@@ -205,9 +205,8 @@ export const Catalogue: React.FC = () => {
                     {t('viewDetails')}
                   </Link>
                   <Link
-                    to={linkTo(
-                      `/get-a-quote/?machinery_id=${item.id}&category=${item.category}&capacity=${encodeURIComponent(item.capacity)}`
-                    )}
+                    to={linkTo('/get-a-quote/')}
+                    state={{ machinery_id: item.id, category: item.category, capacity: item.capacity }}
                     className="bg-[#A9212A] hover:bg-[#8E1B22] text-white font-semibold py-2.5 px-4 rounded-xl text-xs text-center transition-colors shadow-xs flex items-center justify-center"
                   >
                     {t('bookNow')}
@@ -259,7 +258,7 @@ export const Catalogue: React.FC = () => {
               <p className="text-xs text-slate-600 leading-relaxed">
                 {isAr ? 'معدات الحفر والتحميل والوصول للارتفاعات.' : 'Skid steers, boom loaders and aerial manlift platforms.'}
               </p>
-              <Link to={linkTo('/get-a-quote/?category=earthmoving')} className="inline-flex items-center gap-1 text-[#A9212A] font-semibold text-xs hover:underline">
+              <Link to={linkTo('/get-a-quote/')} state={{ category: 'earthmoving' }} className="inline-flex items-center gap-1 text-[#A9212A] font-semibold text-xs hover:underline">
                 <span>{isAr ? 'اطلب عرض سعر' : 'Request Site Quote'}</span>
                 <ArrowRight className="w-3.5 h-3.5" />
               </Link>

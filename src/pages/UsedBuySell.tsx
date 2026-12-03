@@ -101,7 +101,8 @@ export const UsedBuySell: React.FC = () => {
             </p>
             <div className="flex flex-wrap gap-3.5 pt-2">
               <Link
-                to={linkTo('/get-a-quote/?category=buy-sell')}
+                to={linkTo('/get-a-quote/')}
+                state={{ category: 'buy-sell' }}
                 className="bg-[#A9212A] hover:bg-[#8E1B22] text-white font-semibold px-7 py-3.5 rounded-xl text-sm shadow-xs transition-colors flex items-center gap-2"
               >
                 <Repeat className="w-4 h-4" />
@@ -156,7 +157,8 @@ export const UsedBuySell: React.FC = () => {
                 </div>
                 <div className="px-6 pb-6 pt-3 border-t border-slate-100">
                   <Link
-                    to={linkTo('/get-a-quote/?category=buy-sell')}
+                    to={linkTo('/get-a-quote/')}
+                    state={{ category: 'buy-sell' }}
                     className="text-[#A9212A] font-bold text-sm hover:text-[#8E1B22] inline-flex items-center gap-1.5"
                   >
                     <span>{isAr ? 'تواصل مع قسم المبيعات' : 'Request Used Stock & Valuation'}</span>

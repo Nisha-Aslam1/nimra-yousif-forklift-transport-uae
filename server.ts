@@ -22,7 +22,10 @@ import {
   SITE_PHONE_DISPLAY,
   buildStructuredDataGraph,
   ensureTrailingSlash,
+  formatMachinerySeoDesc,
+  formatMachinerySeoTitle,
   resolveCanonicalPath,
+  stripArPrefix,
   toLocalizedPath
 } from './src/seo/routeMeta';
 
@@ -94,27 +97,34 @@ app.use('/api', apiLimiter);
 
 const CANONICAL_BASE = (process.env.CANONICAL_BASE_URL || PRIMARY_DOMAIN).replace(/\/+$/, '');
 
-// 301 Canonical Host, Legacy Routes, ?lang=ar -> /ar/ & Trailing-Slash Normalization
+// Single-Hop 301 Canonical Host/Protocol, Legacy Routes, ?lang= & Trailing-Slash Normalization
 app.use((req, res, next) => {
   if (req.method !== 'GET' && req.method !== 'HEAD') {
     return next();
   }
 
   const rawHost = (req.get('host') || '').split(':')[0].toLowerCase();
-  if (
+  const forwardedProto = String(req.get('x-forwarded-proto') || '').split(',')[0].trim().toLowerCase();
+  const isLegacyOrWwwHost =
     rawHost === 'www.liftfleetuae.com' ||
     rawHost === 'nimrayousaftransport.com' ||
-    rawHost === 'www.nimrayousaftransport.com'
-  ) {
-    return res.redirect(301, `${CANONICAL_BASE}${req.originalUrl}`);
-  }
+    rawHost === 'www.nimrayousaftransport.com';
+  const isInsecureProdProto =
+    forwardedProto === 'http' && (rawHost === 'liftfleetuae.com' || isLegacyOrWwwHost);
+  const needsHostRedirect = isLegacyOrWwwHost || isInsecureProdProto;
 
   const reqPath = req.path || '/';
+  if (reqPath === '/robots.txt/' || reqPath === '/sitemap.xml/') {
+    const cleanSpecial = reqPath.slice(0, -1);
+    return res.redirect(301, `${needsHostRedirect ? CANONICAL_BASE : ''}${cleanSpecial}`);
+  }
+
   if (
     reqPath.startsWith('/api') ||
     reqPath.startsWith('/socket.io') ||
     reqPath.startsWith('/assets') ||
     reqPath.startsWith('/images') ||
+    reqPath.startsWith('/cdn-cgi') ||
     reqPath.startsWith('/src/') ||
     reqPath.startsWith('/@') ||
     reqPath.startsWith('/node_modules') ||
@@ -123,6 +133,9 @@ app.use((req, res, next) => {
     /\.[a-z0-9]+$/i.test(reqPath)
   ) {
     if (reqPath !== '/index.html') {
+      if (needsHostRedirect) {
+        return res.redirect(301, `${CANONICAL_BASE}${req.originalUrl}`);
+      }
       return next();
     }
   }
@@ -130,30 +143,46 @@ app.use((req, res, next) => {
   const searchParams = new URLSearchParams(
     req.originalUrl.includes('?') ? req.originalUrl.slice(req.originalUrl.indexOf('?') + 1) : ''
   );
+  const hasLangParam = searchParams.has('lang');
+  const queryLangIsAr = searchParams.get('lang') === 'ar';
 
   if (reqPath === '/index.html') {
-    const target = searchParams.get('lang') === 'ar' ? '/ar/' : '/';
+    const target = queryLangIsAr ? '/ar/' : '/';
     searchParams.delete('lang');
     const qs = searchParams.toString();
-    return res.redirect(301, `${target}${qs ? `?${qs}` : ''}`);
+    return res.redirect(301, `${needsHostRedirect ? CANONICAL_BASE : ''}${target}${qs ? `?${qs}` : ''}`);
   }
 
+  const { basePath: rawBase } = stripArPrefix(reqPath);
   const resolved = resolveCanonicalPath(reqPath);
-  const queryLangIsAr = searchParams.get('lang') === 'ar';
   let targetPath = resolved.canonicalPath;
 
   if (queryLangIsAr) {
     searchParams.delete('lang');
     targetPath = resolved.basePath === '/' ? '/ar/' : `/ar${resolved.basePath}`;
-  } else if (searchParams.has('lang')) {
+  } else if (hasLangParam) {
     searchParams.delete('lang');
   }
+
+  const isKnownRouteOrLegacy =
+    Boolean(ROUTE_SEO_MAP[resolved.basePath]) ||
+    Boolean(LEGACY_ROUTE_MAP[rawBase]) ||
+    resolved.basePath === '/admin/' ||
+    resolved.basePath.startsWith('/admin/') ||
+    (resolved.basePath.startsWith('/fleet/') && resolved.basePath !== '/fleet/') ||
+    (rawBase.startsWith('/machinery/') && rawBase !== '/machinery/');
 
   const remainingQs = searchParams.toString();
   const normalizedSuffix = remainingQs ? `?${remainingQs}` : '';
 
-  if (reqPath !== targetPath || queryLangIsAr) {
-    return res.redirect(301, `${targetPath}${normalizedSuffix}`);
+  if (needsHostRedirect) {
+    const finalPath = isKnownRouteOrLegacy ? targetPath : reqPath;
+    return res.redirect(301, `${CANONICAL_BASE}${finalPath}${normalizedSuffix}`);
+  }
+
+  if (hasLangParam || (isKnownRouteOrLegacy && reqPath !== targetPath)) {
+    const finalPath = isKnownRouteOrLegacy ? targetPath : reqPath;
+    return res.redirect(301, `${finalPath}${normalizedSuffix}`);
   }
 
   next();
@@ -2614,8 +2643,8 @@ Allow: /
 Allow: /images/
 Disallow: /admin
 Disallow: /api/
-Disallow: /booking-confirmation/
-Disallow: /ar/booking-confirmation/
+Disallow: /socket.io/
+Disallow: /cdn-cgi/
 
 User-agent: Googlebot-Image
 Allow: /images/
@@ -2629,7 +2658,7 @@ Sitemap: ${domain}/sitemap.xml`;
 async function renderSeoHtml(
   templateHtml: string,
   req: express.Request
-): Promise<{ html?: string; status: number; redirectUrl?: string }> {
+): Promise<{ html?: string; status: number; redirectUrl?: string; canonicalUrl?: string; robots?: string }> {
   const rawPathname = (req.originalUrl || req.url || req.path || '/').split('?')[0];
   const { isAr, basePath, canonicalPath } = resolveCanonicalPath(rawPathname);
   const origin = getCanonicalOrigin(req);
@@ -2689,15 +2718,13 @@ async function renderSeoHtml(
     h1Text = isAr ? 'الصفحة غير موجودة (404)' : 'Page Not Found (404)';
     robots = 'noindex, nofollow';
   } else if (isFleetDetail && machineryItem) {
-    title = isAr
-      ? `${machineryItem.name_ar || machineryItem.name_en} | نمرة يوسف`
-      : `${machineryItem.name_en}${machineryItem.capacity ? ` (${machineryItem.capacity})` : ''} | Nimra Yousif`;
-    description = String(
-      (isAr ? machineryItem.description_ar || machineryItem.description_en : machineryItem.description_en) || ''
-    ).slice(0, 158);
+    title = formatMachinerySeoTitle(machineryItem, isAr);
+    description = formatMachinerySeoDesc(machineryItem, isAr);
     h1Text = isAr ? machineryItem.name_ar || machineryItem.name_en : machineryItem.name_en;
     imagePath = machineryItem.main_image || imagePath;
-    imageAlt = `${machineryItem.name_en} for rent in Dubai - Nimra Yousif`;
+    imageAlt = isAr
+      ? `${machineryItem.name_ar || machineryItem.name_en} (${machineryItem.capacity || ''}) للإيجار في الشارقة ودبي - نمرة يوسف`
+      : `${machineryItem.name_en}${machineryItem.capacity ? ` (${machineryItem.capacity})` : ''} for rent in Sharjah & Dubai - Nimra Yousif`;
   } else {
     const seo = ROUTE_SEO_MAP[basePath] || ROUTE_SEO_MAP['/'];
     title = isAr ? seo.titleAr : seo.titleEn;
@@ -2835,7 +2862,7 @@ async function renderSeoHtml(
         </header>
         ${ssrImagesHtml}
         <section style="margin-bottom:24px;">
-          <p>${escapeHtml(ssrAddress)} · ${escapeHtml(ssrHours)} · <a href="${escapeHtml(ssrTelHref)}">${escapeHtml(ssrPhone)}</a> · <a href="mailto:${escapeHtml(ssrEmail)}">${escapeHtml(ssrEmail)}</a></p>
+          <p>${escapeHtml(ssrAddress)} · ${escapeHtml(ssrHours)} · <a href="${escapeHtml(ssrTelHref)}">${escapeHtml(ssrPhone)}</a> · <!--email_off--><a href="mailto:${escapeHtml(ssrEmail)}">${escapeHtml(ssrEmail)}</a><!--/email_off--></p>
         </section>
         <nav aria-label="Main Services and Pages">
           <ul>
@@ -2858,19 +2885,29 @@ async function renderSeoHtml(
   html = html.replace(/<meta\s+name="keywords"[\s\S]*?>\s*/gi, '');
   html = html.replace(/<meta\s+name="robots"[\s\S]*?>/i, () => `<meta name="robots" content="${escapeHtml(robots)}" />`);
 
-  html = html.replace(/<link\s+rel="canonical"[\s\S]*?>/i, () => `<link rel="canonical" href="${escapeHtml(canonicalUrl)}" />`);
-  html = html.replace(
-    /<link\s+rel="alternate"\s+hreflang="en(?:-ae)?"[\s\S]*?>/i,
-    () => `<link rel="alternate" hreflang="en-ae" href="${escapeHtml(enUrl)}" />`
-  );
-  html = html.replace(
-    /<link\s+rel="alternate"\s+hreflang="ar(?:-ae)?"[\s\S]*?>/i,
-    () => `<link rel="alternate" hreflang="ar-ae" href="${escapeHtml(arUrl)}" />`
-  );
-  html = html.replace(
-    /<link\s+rel="alternate"\s+hreflang="x-default"[\s\S]*?>/i,
-    () => `<link rel="alternate" hreflang="x-default" href="${escapeHtml(enUrl)}" />`
-  );
+  if (isNotFound || isAdminRoute) {
+    html = html.replace(/<link\s+rel="canonical"[\s\S]*?>\s*/gi, '');
+    html = html.replace(/<link\s+rel="alternate"\s+hreflang="[^"]+"[\s\S]*?>\s*/gi, '');
+    html = html.replace(/<meta\s+property="og:url"[\s\S]*?>\s*/gi, '');
+  } else {
+    html = html.replace(/<link\s+rel="canonical"[\s\S]*?>/i, () => `<link rel="canonical" href="${escapeHtml(canonicalUrl)}" />`);
+    html = html.replace(
+      /<link\s+rel="alternate"\s+hreflang="en(?:-ae)?"[\s\S]*?>/i,
+      () => `<link rel="alternate" hreflang="en-ae" href="${escapeHtml(enUrl)}" />`
+    );
+    html = html.replace(
+      /<link\s+rel="alternate"\s+hreflang="ar(?:-ae)?"[\s\S]*?>/i,
+      () => `<link rel="alternate" hreflang="ar-ae" href="${escapeHtml(arUrl)}" />`
+    );
+    html = html.replace(
+      /<link\s+rel="alternate"\s+hreflang="x-default"[\s\S]*?>/i,
+      () => `<link rel="alternate" hreflang="x-default" href="${escapeHtml(enUrl)}" />`
+    );
+    html = html.replace(
+      /<meta\s+property="og:url"[\s\S]*?>/i,
+      () => `<meta property="og:url" content="${escapeHtml(canonicalUrl)}" />`
+    );
+  }
 
   html = html.replace(
     /<meta\s+property="og:type"[\s\S]*?>/i,
@@ -2887,10 +2924,6 @@ async function renderSeoHtml(
   html = html.replace(
     /<meta\s+property="og:description"[\s\S]*?>/i,
     () => `<meta property="og:description" content="${escapeHtml(description)}" />`
-  );
-  html = html.replace(
-    /<meta\s+property="og:url"[\s\S]*?>/i,
-    () => `<meta property="og:url" content="${escapeHtml(canonicalUrl)}" />`
   );
   const ogMime = imageUrl.toLowerCase().endsWith('.png')
     ? 'image/png'
@@ -2958,7 +2991,12 @@ async function renderSeoHtml(
   );
   html = html.replace(/<div\s+id=["']root["']\s*>\s*<\/div>/i, () => `<div id="root">${ssrFallbackHtml}</div>`);
 
-  return { html, status };
+  return {
+    html,
+    status,
+    canonicalUrl: !isNotFound && !isAdminRoute && !robots.startsWith('noindex') ? canonicalUrl : undefined,
+    robots
+  };
 }
 
 function attachSocketServer(httpServer: http.Server) {
@@ -3362,8 +3400,11 @@ async function startServer() {
         if (result.redirectUrl) {
           return res.redirect(result.status, result.redirectUrl);
         }
-        if (result.status === 404) {
-          res.setHeader('X-Robots-Tag', 'noindex, nofollow');
+        if (result.status === 404 || result.robots?.startsWith('noindex')) {
+          res.setHeader('X-Robots-Tag', result.robots || 'noindex, nofollow');
+        }
+        if (result.canonicalUrl) {
+          res.setHeader('Link', `<${result.canonicalUrl}>; rel="canonical"`);
         }
         res.setHeader(
           'Cache-Control',
@@ -3407,8 +3448,11 @@ async function startServer() {
         if (result.redirectUrl) {
           return res.redirect(result.status, result.redirectUrl);
         }
-        if (result.status === 404) {
-          res.setHeader('X-Robots-Tag', 'noindex, nofollow');
+        if (result.status === 404 || result.robots?.startsWith('noindex')) {
+          res.setHeader('X-Robots-Tag', result.robots || 'noindex, nofollow');
+        }
+        if (result.canonicalUrl) {
+          res.setHeader('Link', `<${result.canonicalUrl}>; rel="canonical"`);
         }
         res.setHeader(
           'Cache-Control',

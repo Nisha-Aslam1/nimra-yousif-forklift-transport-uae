@@ -101,7 +101,8 @@ export const RepairServices: React.FC = () => {
             </p>
             <div className="flex flex-wrap gap-3.5 pt-2">
               <Link
-                to={linkTo('/get-a-quote/?category=repair')}
+                to={linkTo('/get-a-quote/')}
+                state={{ category: 'repair' }}
                 className="bg-[#A9212A] hover:bg-[#8E1B22] text-white font-semibold px-7 py-3.5 rounded-xl text-sm shadow-xs transition-colors flex items-center gap-2"
               >
                 <Wrench className="w-4 h-4" />

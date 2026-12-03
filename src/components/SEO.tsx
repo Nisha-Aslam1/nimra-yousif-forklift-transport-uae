@@ -7,6 +7,8 @@ import {
   SITE_NAME_EN,
   MachinerySEOInput,
   buildStructuredDataGraph,
+  formatMachinerySeoDesc,
+  formatMachinerySeoTitle,
   resolveCanonicalPath
 } from '../seo/routeMeta';
 import { initSpeedInsights, trackEvent } from '../utils/analytics';
@@ -14,8 +16,8 @@ import { useSiteSettings } from '../context/SiteSettingsContext';
 
 export const MACHINERY_SEO_EVENT = 'nimra:machinery-seo';
 
-export function dispatchMachinerySEO(item: MachinerySEOInput | null) {
-  window.dispatchEvent(new CustomEvent(MACHINERY_SEO_EVENT, { detail: item }));
+export function dispatchMachinerySEO(item: MachinerySEOInput | null, notFound = false) {
+  window.dispatchEvent(new CustomEvent(MACHINERY_SEO_EVENT, { detail: { item, notFound } }));
 }
 
 function upsertMeta(attr: 'name' | 'property', key: string, content: string) {
@@ -26,6 +28,10 @@ function upsertMeta(attr: 'name' | 'property', key: string, content: string) {
     document.head.appendChild(el);
   }
   el.setAttribute('content', content);
+}
+
+function removeMeta(attr: 'name' | 'property', key: string) {
+  document.querySelectorAll(`meta[${attr}="${key}"]`).forEach((n) => n.parentElement?.removeChild(n));
 }
 
 function upsertLink(rel: string, href: string, hreflang?: string) {
@@ -42,11 +48,17 @@ function upsertLink(rel: string, href: string, hreflang?: string) {
   el.setAttribute('href', href);
 }
 
+function removeLink(rel: string, hreflang?: string) {
+  const selector = hreflang ? `link[rel="${rel}"][hreflang="${hreflang}"]` : `link[rel="${rel}"]`;
+  document.querySelectorAll(selector).forEach((n) => n.parentElement?.removeChild(n));
+}
+
 export const SEO: React.FC = () => {
   const location = useLocation();
   const { setLang } = useLanguage();
   const { settings, emitTelemetryRoute } = useSiteSettings();
   const [machineryItem, setMachineryItem] = useState<MachinerySEOInput | null>(null);
+  const [machineryNotFound, setMachineryNotFound] = useState(false);
 
   useEffect(() => {
     initSpeedInsights();
@@ -60,8 +72,9 @@ export const SEO: React.FC = () => {
 
   useEffect(() => {
     const handler = (ev: Event) => {
-      const custom = ev as CustomEvent<MachinerySEOInput | null>;
-      setMachineryItem(custom.detail || null);
+      const custom = ev as CustomEvent<{ item: MachinerySEOInput | null; notFound?: boolean } | null>;
+      setMachineryItem(custom.detail?.item || null);
+      setMachineryNotFound(Boolean(custom.detail?.notFound));
     };
     window.addEventListener(MACHINERY_SEO_EVENT, handler);
     return () => window.removeEventListener(MACHINERY_SEO_EVENT, handler);
@@ -74,10 +87,11 @@ export const SEO: React.FC = () => {
     const isFleetDetail = basePath.startsWith('/fleet/') && basePath !== '/fleet/';
     if (!isFleetDetail) {
       setMachineryItem(null);
+      setMachineryNotFound(false);
     }
 
     const knownStatic = ROUTE_SEO_MAP[basePath];
-    const isUnknownRoute = !knownStatic && !isFleetDetail;
+    const isUnknownRoute = (!knownStatic && !isFleetDetail) || (isFleetDetail && machineryNotFound);
     const origin = PRIMARY_DOMAIN;
 
     let title: string;
@@ -99,13 +113,8 @@ export const SEO: React.FC = () => {
       finalEnPath = `/fleet/${machineryItem.id}/`;
       finalArPath = `/ar/fleet/${machineryItem.id}/`;
       finalCanonicalPath = isAr ? finalArPath : finalEnPath;
-      title = isAr
-        ? `${machineryItem.name_ar || machineryItem.name_en} | نمرة يوسف`
-        : `${machineryItem.name_en}${machineryItem.capacity ? ` (${machineryItem.capacity})` : ''} | Nimra Yousif`;
-      description = (isAr ? machineryItem.description_ar || machineryItem.description_en : machineryItem.description_en).slice(
-        0,
-        158
-      );
+      title = formatMachinerySeoTitle(machineryItem, isAr);
+      description = formatMachinerySeoDesc(machineryItem, isAr);
       imagePath = machineryItem.main_image || imagePath;
       imageAlt = isAr
         ? `${machineryItem.name_ar || machineryItem.name_en} (${machineryItem.capacity || ''}) للإيجار في الشارقة ودبي - نمرة يوسف`
@@ -146,7 +155,11 @@ export const SEO: React.FC = () => {
     upsertMeta('property', 'og:site_name', SITE_NAME_EN);
     upsertMeta('property', 'og:title', title);
     upsertMeta('property', 'og:description', description);
-    upsertMeta('property', 'og:url', canonicalUrl);
+    if (isUnknownRoute) {
+      removeMeta('property', 'og:url');
+    } else {
+      upsertMeta('property', 'og:url', canonicalUrl);
+    }
     upsertMeta('property', 'og:image', imageUrl);
     upsertMeta('property', 'og:image:secure_url', imageUrl);
     upsertMeta('property', 'og:image:type', imageMime);
@@ -162,10 +175,15 @@ export const SEO: React.FC = () => {
     upsertMeta('name', 'twitter:image', imageUrl);
     upsertMeta('name', 'twitter:image:alt', imageAlt);
 
-    upsertLink('canonical', canonicalUrl);
-    upsertLink('alternate', enUrl, 'en-ae');
-    upsertLink('alternate', arUrl, 'ar-ae');
-    upsertLink('alternate', enUrl, 'x-default');
+    if (isUnknownRoute) {
+      removeLink('canonical');
+      removeLink('alternate');
+    } else {
+      upsertLink('canonical', canonicalUrl);
+      upsertLink('alternate', enUrl, 'en-ae');
+      upsertLink('alternate', arUrl, 'ar-ae');
+      upsertLink('alternate', enUrl, 'x-default');
+    }
 
     // Clean stale hreflang="en" / "ar" tags if present
     document.querySelectorAll('link[rel="alternate"][hreflang="en"], link[rel="alternate"][hreflang="ar"]').forEach((n) => {
@@ -197,7 +215,7 @@ export const SEO: React.FC = () => {
     } else {
       script.textContent = '';
     }
-  }, [location.pathname, machineryItem, setLang, settings]);
+  }, [location.pathname, machineryItem, machineryNotFound, setLang, settings]);
 
   return null;
 };

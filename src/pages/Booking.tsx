@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { AlertCircle } from 'lucide-react';
 import { useLanguage } from '../context/LanguageContext';
 import { toLocalizedPath } from '../seo/routeMeta';
@@ -9,11 +9,13 @@ export const Booking: React.FC = () => {
   const { lang } = useLanguage();
   const isAr = lang === 'ar';
   const [searchParams] = useSearchParams();
+  const location = useLocation();
   const navigate = useNavigate();
 
-  const preMachineryId = searchParams.get('machinery_id') || '';
-  const preCategory = searchParams.get('category') || 'forklifts';
-  const preCapacity = searchParams.get('capacity') || '';
+  const routeState = (location.state as { machinery_id?: string; category?: string; capacity?: string } | null) || {};
+  const preMachineryId = routeState.machinery_id || searchParams.get('machinery_id') || '';
+  const preCategory = routeState.category || searchParams.get('category') || 'forklifts';
+  const preCapacity = routeState.capacity || searchParams.get('capacity') || '';
 
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');

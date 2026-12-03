@@ -30,15 +30,15 @@ export const MachineryDetail: React.FC = () => {
       .then((data) => {
         setMachinery(data);
         if (data.main_image) setSelectedImage(data.main_image);
-        dispatchMachinerySEO(data);
+        dispatchMachinerySEO(data, false);
         setLoading(false);
       })
       .catch((err) => {
         console.error(err);
-        dispatchMachinerySEO(null);
+        dispatchMachinerySEO(null, true);
         setLoading(false);
       });
-    return () => dispatchMachinerySEO(null);
+    return () => dispatchMachinerySEO(null, false);
   }, [id]);
 
   if (loading) {
@@ -182,9 +182,8 @@ export const MachineryDetail: React.FC = () => {
             {/* Action Buttons */}
             <div className="pt-2 flex flex-col sm:flex-row gap-3.5">
               <Link
-                to={linkTo(
-                  `/get-a-quote/?machinery_id=${machinery.id}&category=${machinery.category}&capacity=${encodeURIComponent(machinery.capacity)}`
-                )}
+                to={linkTo('/get-a-quote/')}
+                state={{ machinery_id: machinery.id, category: machinery.category, capacity: machinery.capacity }}
                 className="flex-1 bg-[#A9212A] hover:bg-[#8E1B22] text-white font-semibold py-3.5 px-6 rounded-xl text-center text-sm shadow-xs transition-all flex items-center justify-center gap-2"
               >
                 <Calendar className="w-4 h-4" />

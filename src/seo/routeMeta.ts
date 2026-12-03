@@ -438,13 +438,19 @@ export interface MachinerySEOInput {
 }
 
 export function ensureTrailingSlash(rawPath: string): string {
-  if (!rawPath || rawPath === '/') return '/';
-  const cleaned = rawPath.replace(/\/+$/, '');
-  return cleaned ? `${cleaned}/` : '/';
+  if (!rawPath) return '/';
+  const [withoutHash, hashPart] = rawPath.split('#');
+  const [pathOnly, queryPart] = withoutHash.split('?');
+  const collapsed = (pathOnly || '/').replace(/\/{2,}/g, '/');
+  const trimmed = collapsed.replace(/\/+$/, '');
+  const normalizedPath = trimmed ? (trimmed.startsWith('/') ? `${trimmed}/` : `/${trimmed}/`) : '/';
+  const querySuffix = queryPart !== undefined ? `?${queryPart}` : '';
+  const hashSuffix = hashPart !== undefined ? `#${hashPart}` : '';
+  return `${normalizedPath}${querySuffix}${hashSuffix}`;
 }
 
 export function stripArPrefix(rawPath: string): { isAr: boolean; basePath: string } {
-  const pathOnly = rawPath.split('?')[0] || '/';
+  const pathOnly = (rawPath.split('?')[0] || '/').replace(/\/{2,}/g, '/');
   if (pathOnly === '/ar' || pathOnly === '/ar/') {
     return { isAr: true, basePath: '/' };
   }
@@ -469,11 +475,39 @@ export function resolveCanonicalPath(rawPath: string): { isAr: boolean; basePath
 }
 
 export function toLocalizedPath(enPath: string, lang: 'en' | 'ar'): string {
-  const clean = ensureTrailingSlash(enPath);
-  if (lang === 'ar') {
-    return clean === '/' ? '/ar/' : `/ar${clean}`;
+  const [withoutHash, hashPart] = (enPath || '/').split('#');
+  const [pathOnly, queryPart] = withoutHash.split('?');
+  const cleanPath = ensureTrailingSlash(pathOnly || '/');
+  const localized = lang === 'ar' ? (cleanPath === '/' ? '/ar/' : `/ar${cleanPath}`) : cleanPath;
+  const querySuffix = queryPart !== undefined ? `?${queryPart}` : '';
+  const hashSuffix = hashPart !== undefined ? `#${hashPart}` : '';
+  return `${localized}${querySuffix}${hashSuffix}`;
+}
+
+export function formatMachinerySeoTitle(item: MachinerySEOInput, isAr: boolean): string {
+  const brand = isAr ? 'نمرة يوسف' : 'Nimra Yousif';
+  const rawName = (isAr ? item.name_ar || item.name_en : item.name_en || '').trim();
+  const cap = (item.capacity || '').trim();
+  const hasCap = cap && rawName.toLowerCase().includes(cap.toLowerCase());
+  const withCap = cap && !hasCap ? `${rawName} (${cap})` : rawName;
+  const fullWithCap = `${withCap} | ${brand}`;
+  if (fullWithCap.length <= 65) {
+    return fullWithCap;
   }
-  return clean;
+  const shortTitle = `${rawName} | ${brand}`;
+  if (shortTitle.length <= 65) {
+    return shortTitle;
+  }
+  return `${rawName.slice(0, Math.max(20, 62 - brand.length)).trim()} | ${brand}`;
+}
+
+export function formatMachinerySeoDesc(item: MachinerySEOInput, isAr: boolean): string {
+  const raw = String((isAr ? item.description_ar || item.description_en : item.description_en) || '').trim();
+  const suffix = isAr
+    ? ' للإيجار في الشارقة ودبي والإمارات من نمرة يوسف.'
+    : ' Available for daily, weekly & monthly rental in Sharjah, Dubai & UAE.';
+  const combined = raw.length >= 90 ? raw : `${raw}${raw && !raw.endsWith('.') ? '.' : ''}${suffix}`;
+  return combined.slice(0, 158).trim();
 }
 
 export interface DynamicContactOverrides {

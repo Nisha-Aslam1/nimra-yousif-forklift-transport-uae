@@ -81,7 +81,8 @@ export const ForkliftRental: React.FC = () => {
             </p>
             <div className="flex flex-wrap gap-3.5 pt-2">
               <Link
-                to={linkTo('/get-a-quote/?category=forklifts')}
+                to={linkTo('/get-a-quote/')}
+                state={{ category: 'forklifts' }}
                 className="bg-[#A9212A] hover:bg-[#8E1B22] text-white font-semibold px-7 py-3.5 rounded-xl text-sm shadow-xs transition-colors flex items-center gap-2"
               >
                 <span>{isAr ? 'اطلب عرض سعر تأجير رافعة' : 'Request a Forklift Quote'}</span>
@@ -151,7 +152,8 @@ export const ForkliftRental: React.FC = () => {
                 </div>
                 <div className="px-5 pb-5 space-y-2">
                   <Link
-                    to={linkTo(`/get-a-quote/?machinery_id=${item.id}&category=forklifts&capacity=${encodeURIComponent(item.capacity)}`)}
+                    to={linkTo('/get-a-quote/')}
+                    state={{ machinery_id: item.id, category: 'forklifts', capacity: item.capacity }}
                     className="w-full bg-[#A9212A] hover:bg-[#8E1B22] text-white font-semibold py-2.5 rounded-xl text-xs text-center block shadow-xs transition-colors"
                   >
                     {isAr ? 'اطلب عرض سعر' : 'Get Rental Quote'}

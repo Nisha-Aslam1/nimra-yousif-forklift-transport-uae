@@ -81,7 +81,8 @@ export const PickupCraneRental: React.FC = () => {
             </p>
             <div className="flex flex-wrap gap-3.5 pt-2">
               <Link
-                to={linkTo('/get-a-quote/?category=cranes')}
+                to={linkTo('/get-a-quote/')}
+                state={{ category: 'cranes' }}
                 className="bg-[#A9212A] hover:bg-[#8E1B22] text-white font-semibold px-7 py-3.5 rounded-xl text-sm shadow-xs transition-colors flex items-center gap-2"
               >
                 <span>{isAr ? 'اطلب عرض سعر ونش بيك أب' : 'Request Pickup Crane Quote'}</span>
@@ -151,7 +152,8 @@ export const PickupCraneRental: React.FC = () => {
                 </div>
                 <div className="px-6 pb-6">
                   <Link
-                    to={linkTo(`/get-a-quote/?machinery_id=${item.id}&category=cranes&capacity=${encodeURIComponent(item.capacity)}`)}
+                    to={linkTo('/get-a-quote/')}
+                    state={{ machinery_id: item.id, category: 'cranes', capacity: item.capacity }}
                     className="w-full bg-[#A9212A] hover:bg-[#8E1B22] text-white font-semibold py-2.5 rounded-xl text-xs text-center block shadow-xs transition-colors"
                   >
                     {isAr ? 'اطلب عرض سعر الونش' : 'Request Crane Quote'}
