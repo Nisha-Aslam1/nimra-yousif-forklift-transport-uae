@@ -17,6 +17,7 @@ import { useLanguage } from '../context/LanguageContext';
 import { useSiteSettings } from '../context/SiteSettingsContext';
 import { VoiceMessagePlayer } from './VoiceMessagePlayer';
 import { LiveCallOverlay } from './LiveCallOverlay';
+import { TurnstileWidget } from './TurnstileWidget';
 
 interface ChatMessage {
   id: string;
@@ -86,10 +87,13 @@ export const LiveChatWidget: React.FC = () => {
   const [visitorName, setVisitorName] = useState('');
   const [visitorPhone, setVisitorPhone] = useState('');
   const [emirate, setEmirate] = useState('Dubai');
-  const [equipmentInterest, setEquipmentInterest] = useState('Forklift Rental (1T–10T)');
+  const [equipmentInterest, setEquipmentInterest] = useState(QUICK_TOPICS_EN[0]);
   const [initialMessage, setInitialMessage] = useState('');
   const [starting, setStarting] = useState(false);
   const [formError, setFormError] = useState('');
+  const [turnstileToken, setTurnstileToken] = useState<string | null>(null);
+  const [turnstileResetKey, setTurnstileResetKey] = useState(0);
+  const [preferCallHint, setPreferCallHint] = useState(false);
 
   // Active live chat state
   const [messages, setMessages] = useState<ChatMessage[]>([]);
@@ -236,8 +240,31 @@ export const LiveChatWidget: React.FC = () => {
     isOpenRef.current = isOpen;
     if (isOpen) {
       setUnreadCount(0);
+    } else {
+      setPreferCallHint(false);
     }
   }, [isOpen]);
+
+  useEffect(() => {
+    const handleExternalOpen = (ev: Event) => {
+      const detail = (ev as CustomEvent<{ mode?: 'chat' | 'call' }>).detail;
+      setIsOpen(true);
+      if (detail?.mode === 'call') {
+        if (creds) {
+          setPreferCallHint(false);
+          if (socketRef.current?.connected) {
+            setIsCallOpen(true);
+          } else {
+            setPendingCall(true);
+          }
+        } else {
+          setPreferCallHint(true);
+        }
+      }
+    };
+    window.addEventListener('nimra:open-live-chat', handleExternalOpen);
+    return () => window.removeEventListener('nimra:open-live-chat', handleExternalOpen);
+  }, [creds]);
 
   useEffect(() => {
     endRef.current?.scrollIntoView({ behavior: 'smooth' });
@@ -405,6 +432,15 @@ export const LiveChatWidget: React.FC = () => {
       return false;
     }
 
+    if (!turnstileToken) {
+      setFormError(
+        isAr
+          ? 'يرجى إكمال التحقق الأمني أدناه قبل بدء المحادثة أو المكالمة.'
+          : 'Please complete the quick security check below before starting live chat or voice call.'
+      );
+      return false;
+    }
+
     setStarting(true);
     try {
       const res = await fetch('/api/chat/start', {
@@ -415,10 +451,11 @@ export const LiveChatWidget: React.FC = () => {
           visitor_phone: visitorPhone.trim(),
           emirate,
           equipment_interest: equipmentInterest,
-          initial_message: initialMessage.trim()
+          initial_message: initialMessage.trim(),
+          'cf-turnstile-response': turnstileToken
         })
       });
-      const data = await res.json();
+      const data = await res.json().catch(() => ({}));
       if (!res.ok) {
         throw new Error(data.error || 'Could not start live chat');
       }
@@ -431,10 +468,14 @@ export const LiveChatWidget: React.FC = () => {
       setMessages(Array.isArray(data.messages) ? data.messages : []);
       setSessionStatus('open');
       setInitialMessage('');
+      setPreferCallHint(false);
+      setTurnstileToken(null);
       setCreds(nextCreds);
       return true;
     } catch (err: any) {
       setFormError(err.message || 'Connection error. Please try again.');
+      setTurnstileToken(null);
+      setTurnstileResetKey((k) => k + 1);
       return false;
     } finally {
       setStarting(false);
@@ -530,6 +571,9 @@ export const LiveChatWidget: React.FC = () => {
     setAdminTyping(false);
     setIsCallOpen(false);
     setPendingCall(false);
+    setPreferCallHint(false);
+    setTurnstileToken(null);
+    setTurnstileResetKey((k) => k + 1);
   };
 
   const topics = isAr ? QUICK_TOPICS_AR : QUICK_TOPICS_EN;
@@ -614,9 +658,13 @@ export const LiveChatWidget: React.FC = () => {
           {!creds ? (
             <form onSubmit={handleStartChat} className="p-4 space-y-3.5 overflow-y-auto bg-slate-50/70">
               <div className="bg-white border border-slate-200 rounded-xl p-3 text-xs text-slate-600 leading-relaxed">
-                {isAr
+                {preferCallHint
+                  ? isAr
+                    ? 'أدخل اسمك ورقمك وأكمل التحقق الأمني، ثم اضغط على «اتصال صوتي فوري مع العمليات» للتحدث مباشرة.'
+                    : 'Enter your name & phone, complete the quick check below, then tap Start Instant Voice Call to talk live with dispatch.'
+                  : isAr
                   ? 'أدخل بياناتك للتواصل المباشر مع فريق العمليات لدينا بشأن تأجير الرافعات الشوكية أو الكرينات أو الصيانة.'
-                  : 'Chat live with our Dubai dispatch team for instant forklift, crane, or repair quotes.'}
+                  : 'Chat or call live with our Sharjah & Dubai dispatch team for instant forklift, crane, or repair quotes.'}
               </div>
 
               {formError && (
@@ -710,10 +758,17 @@ export const LiveChatWidget: React.FC = () => {
                 />
               </div>
 
+              <TurnstileWidget
+                action="live_chat"
+                onTokenChange={setTurnstileToken}
+                resetKey={turnstileResetKey}
+                size="flexible"
+              />
+
               <button
                 type="submit"
                 disabled={starting}
-                className="w-full bg-[#A9212A] hover:bg-[#8E1B22] disabled:opacity-60 text-white font-semibold py-3 rounded-xl text-sm shadow-xs transition-colors flex items-center justify-center gap-2"
+                className="w-full bg-[#A9212A] hover:bg-[#8E1B22] disabled:opacity-60 text-white font-semibold py-3 rounded-xl text-sm shadow-xs transition-colors flex items-center justify-center gap-2 cursor-pointer"
               >
                 <MessageSquareText className="w-4 h-4" />
                 <span>

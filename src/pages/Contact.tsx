@@ -1,9 +1,10 @@
 import React, { useState } from 'react';
-import { Phone, MessageCircle, MapPin, Mail, Send, CheckCircle2, AlertCircle } from 'lucide-react';
+import { Phone, PhoneCall, MessageCircle, MapPin, Mail, Send, CheckCircle2, AlertCircle } from 'lucide-react';
 import { useLanguage } from '../context/LanguageContext';
 import { trackEvent } from '../utils/analytics';
 import { getLocationMapInfo, useSiteSettings } from '../context/SiteSettingsContext';
 import { LazyGoogleMap } from '../components/LazyGoogleMap';
+import { TurnstileWidget } from '../components/TurnstileWidget';
 
 export const Contact: React.FC = () => {
   const { lang } = useLanguage();
@@ -12,28 +13,53 @@ export const Contact: React.FC = () => {
   const addressDisplay = isAr ? settings.address_ar : settings.address_en;
   const mapInfo = getLocationMapInfo(settings.address_en);
   const [form, setForm] = useState({ name: '', phone: '', email: '', message: '' });
+  const [turnstileToken, setTurnstileToken] = useState<string | null>(null);
+  const [turnstileResetKey, setTurnstileResetKey] = useState(0);
   const [loading, setLoading] = useState(false);
   const [success, setSuccess] = useState(false);
   const [error, setError] = useState('');
 
+  const handleOpenLiveVoiceCall = () => {
+    trackEvent('phone_click', { location: 'contact_live_voice_call' });
+    window.dispatchEvent(new CustomEvent('nimra:open-live-chat', { detail: { mode: 'call' } }));
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
+
+    if (!turnstileToken) {
+      setError(
+        isAr
+          ? 'يرجى إكمال التحقق الأمني قبل إرسال الاستفسار.'
+          : 'Please complete the security verification check before sending your inquiry.'
+      );
+      return;
+    }
+
     setLoading(true);
 
     try {
       const res = await fetch('/api/inquiries', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(form)
+        body: JSON.stringify({
+          ...form,
+          'cf-turnstile-response': turnstileToken
+        })
       });
-      if (!res.ok) throw new Error('Failed to send inquiry');
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        throw new Error(data.error || 'Failed to send inquiry');
+      }
       trackEvent('quote_form_submit', { location: 'contact_form' });
       setSuccess(true);
       setForm({ name: '', phone: '', email: '', message: '' });
     } catch (err: any) {
       setError(err.message || (isAr ? 'خطأ في إرسال الاستفسار' : 'Error submitting inquiry'));
     } finally {
+      setTurnstileToken(null);
+      setTurnstileResetKey((k) => k + 1);
       setLoading(false);
     }
   };
@@ -131,7 +157,27 @@ export const Contact: React.FC = () => {
               </div>
             </div>
 
-            <div className="pt-4 border-t border-slate-200">
+            <div className="pt-4 border-t border-slate-200 space-y-2.5">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <a
+                  href={telHref}
+                  onClick={() => trackEvent('phone_click', { location: 'contact_cta_phone' })}
+                  className="bg-slate-900 hover:bg-slate-800 text-white font-semibold py-3 px-4 rounded-xl text-xs shadow-xs flex items-center justify-center gap-2 transition-colors"
+                >
+                  <Phone className="w-4 h-4 shrink-0" />
+                  <span>{isAr ? 'اتصال هاتفي 24/7' : 'Call 24/7 Line'}</span>
+                </a>
+
+                <button
+                  type="button"
+                  onClick={handleOpenLiveVoiceCall}
+                  className="bg-[#A9212A] hover:bg-[#8E1B22] text-white font-semibold py-3 px-4 rounded-xl text-xs shadow-xs flex items-center justify-center gap-2 transition-colors cursor-pointer"
+                >
+                  <PhoneCall className="w-4 h-4 shrink-0" />
+                  <span>{isAr ? 'مكالمة صوتية مباشرة' : 'Live Voice Call'}</span>
+                </button>
+              </div>
+
               <a
                 href={buildWaHref('Hello Nimra Yousif Forklift, I would like to inquire about forklift rental, repair, or used buy/sell.')}
                 target="_blank"
@@ -250,10 +296,16 @@ export const Contact: React.FC = () => {
                   ></textarea>
                 </div>
 
+                <TurnstileWidget
+                  action="contact"
+                  onTokenChange={setTurnstileToken}
+                  resetKey={turnstileResetKey}
+                />
+
                 <button
                   type="submit"
                   disabled={loading}
-                  className="w-full bg-[#A9212A] hover:bg-[#8E1B22] text-white font-semibold py-3.5 rounded-xl text-sm shadow-xs transition-all disabled:opacity-50 flex items-center justify-center gap-2"
+                  className="w-full bg-[#A9212A] hover:bg-[#8E1B22] text-white font-semibold py-3.5 rounded-xl text-sm shadow-xs transition-all disabled:opacity-50 flex items-center justify-center gap-2 cursor-pointer"
                 >
                   {loading ? (
                     isAr ? 'جاري الإرسال...' : 'Sending Inquiry...'

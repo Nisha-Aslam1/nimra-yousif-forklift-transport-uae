@@ -1485,6 +1485,122 @@ async function persistAndBroadcastChatMessage(params: {
   return { message, session: updatedSession };
 }
 
+const TURNSTILE_VERIFY_URL = 'https://challenges.cloudflare.com/turnstile/v0/siteverify';
+
+function getExpectedTurnstileHostnames(): Set<string> {
+  const configured = (process.env.TURNSTILE_HOSTNAMES ?? '')
+    .split(',')
+    .map((hostname) => hostname.trim().toLowerCase())
+    .filter(Boolean);
+
+  const isProd = process.env.NODE_ENV === 'production';
+  const expected = new Set<string>();
+
+  if (configured.length > 0) {
+    for (const host of configured) {
+      if (isProd && (host === 'localhost' || host === '127.0.0.1')) continue;
+      expected.add(host);
+    }
+    return expected;
+  }
+
+  for (const candidateUrl of [CANONICAL_BASE, process.env.APP_URL || '']) {
+    if (!candidateUrl) continue;
+    try {
+      const host = new URL(candidateUrl).hostname.trim().toLowerCase();
+      if (!host) continue;
+      if (isProd && (host === 'localhost' || host === '127.0.0.1')) continue;
+      expected.add(host);
+      if (host === 'liftfleetuae.com') {
+        expected.add('www.liftfleetuae.com');
+      }
+    } catch {
+      // ignore invalid URL
+    }
+  }
+
+  if (!isProd) {
+    expected.add('localhost');
+    expected.add('127.0.0.1');
+  }
+
+  return expected;
+}
+
+async function verifyTurnstileToken(
+  req: express.Request,
+  expectedAction: string
+): Promise<{ ok: true } | { ok: false; status: number; error: string }> {
+  const secret = (process.env.TURNSTILE_SECRET ?? '').trim();
+  const token = req.body?.['cf-turnstile-response'];
+  const expectedHostnames = getExpectedTurnstileHostnames();
+
+  if (
+    !secret ||
+    typeof token !== 'string' ||
+    token.length === 0 ||
+    token.length > 2048 ||
+    expectedHostnames.size === 0
+  ) {
+    return {
+      ok: false,
+      status: 403,
+      error: !secret
+        ? 'Security verification unavailable: TURNSTILE_SECRET is not configured on the server.'
+        : 'Please complete the security verification check and try again.'
+    };
+  }
+
+  const cfIp =
+    typeof req.headers['cf-connecting-ip'] === 'string' ? req.headers['cf-connecting-ip'].trim() : '';
+  const clientIp = cfIp || req.ip || '';
+
+  let result: any;
+  try {
+    const body = new URLSearchParams({
+      secret,
+      response: token
+    });
+    if (clientIp) {
+      body.set('remoteip', clientIp);
+    }
+    const r = await fetch(TURNSTILE_VERIFY_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      signal: AbortSignal.timeout(10_000),
+      body
+    });
+    if (!r.ok) {
+      throw new Error(`siteverify ${r.status}`);
+    }
+    result = await r.json();
+  } catch (err) {
+    console.error('Turnstile siteverify error:', err);
+    return {
+      ok: false,
+      status: 403,
+      error: 'Security verification failed. Please retry the check.'
+    };
+  }
+
+  const verifiedHostname =
+    typeof result?.hostname === 'string' ? result.hostname.trim().toLowerCase() : '';
+
+  if (
+    !result?.success ||
+    result?.action !== expectedAction ||
+    !expectedHostnames.has(verifiedHostname)
+  ) {
+    return {
+      ok: false,
+      status: 403,
+      error: 'Security verification could not be validated. Please refresh the check and try again.'
+    };
+  }
+
+  return { ok: true };
+}
+
 // --- Public API Routes ---
 app.get('/api/health', async (req, res) => {
   res.json({
@@ -1626,6 +1742,11 @@ app.get('/api/machinery/:id', async (req, res) => {
 // Public Booking Submission
 app.post('/api/bookings', writeLimiter, async (req, res) => {
   try {
+    const verification = await verifyTurnstileToken(req, 'quote');
+    if (!verification.ok) {
+      return res.status(verification.status).json({ error: verification.error });
+    }
+
     const customer_name = cleanStr(req.body?.customer_name, 120);
     const company_name = cleanStr(req.body?.company_name, 140);
     const phone = cleanStr(req.body?.phone, 40);
@@ -1699,6 +1820,11 @@ app.post('/api/bookings', writeLimiter, async (req, res) => {
 // Public Contact Inquiry Submission
 app.post('/api/inquiries', writeLimiter, async (req, res) => {
   try {
+    const verification = await verifyTurnstileToken(req, 'contact');
+    if (!verification.ok) {
+      return res.status(verification.status).json({ error: verification.error });
+    }
+
     const name = cleanStr(req.body?.name, 120);
     const phone = cleanStr(req.body?.phone, 40);
     const email = cleanStr(req.body?.email, 140);
@@ -1732,6 +1858,11 @@ app.post('/api/inquiries', writeLimiter, async (req, res) => {
 // --- Public Live Chat Widget Routes ---
 app.post('/api/chat/start', writeLimiter, async (req, res) => {
   try {
+    const verification = await verifyTurnstileToken(req, 'live_chat');
+    if (!verification.ok) {
+      return res.status(verification.status).json({ error: verification.error });
+    }
+
     const visitor_name = cleanStr(req.body?.visitor_name, 100);
     const visitor_phone = cleanStr(req.body?.visitor_phone, 40);
     const emirate = cleanStr(req.body?.emirate, 60) || 'Dubai';

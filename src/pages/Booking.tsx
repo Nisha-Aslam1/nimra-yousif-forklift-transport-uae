@@ -4,6 +4,7 @@ import { AlertCircle } from 'lucide-react';
 import { useLanguage } from '../context/LanguageContext';
 import { toLocalizedPath } from '../seo/routeMeta';
 import { trackEvent } from '../utils/analytics';
+import { TurnstileWidget } from '../components/TurnstileWidget';
 
 export const Booking: React.FC = () => {
   const { lang } = useLanguage();
@@ -19,6 +20,8 @@ export const Booking: React.FC = () => {
 
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const [turnstileToken, setTurnstileToken] = useState<string | null>(null);
+  const [turnstileResetKey, setTurnstileResetKey] = useState(0);
 
   const [formData, setFormData] = useState({
     customer_name: '',
@@ -55,16 +58,28 @@ export const Booking: React.FC = () => {
       return;
     }
 
+    if (!turnstileToken) {
+      setError(
+        isAr
+          ? 'يرجى إكمال التحقق الأمني قبل إرسال طلب عرض السعر.'
+          : 'Please complete the security verification check before submitting your quote request.'
+      );
+      return;
+    }
+
     setLoading(true);
 
     try {
       const res = await fetch('/api/bookings', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(formData)
+        body: JSON.stringify({
+          ...formData,
+          'cf-turnstile-response': turnstileToken
+        })
       });
 
-      const data = await res.json();
+      const data = await res.json().catch(() => ({}));
       if (!res.ok) {
         throw new Error(data.error || 'Failed to submit quote request');
       }
@@ -82,6 +97,8 @@ export const Booking: React.FC = () => {
       );
     } catch (err: any) {
       setError(err.message || (isAr ? 'حدث خطأ. يرجى المحاولة مرة أخرى.' : 'An error occurred. Please try again.'));
+      setTurnstileToken(null);
+      setTurnstileResetKey((k) => k + 1);
       setLoading(false);
     }
   };
@@ -370,11 +387,17 @@ export const Booking: React.FC = () => {
             </div>
           </div>
 
-          <div className="pt-2">
+          <div className="pt-2 space-y-5">
+            <TurnstileWidget
+              action="quote"
+              onTokenChange={setTurnstileToken}
+              resetKey={turnstileResetKey}
+            />
+
             <button
               type="submit"
               disabled={loading}
-              className="w-full bg-[#A9212A] hover:bg-[#8E1B22] text-white font-bold py-4 rounded-xl text-sm tracking-wide shadow-sm transition-all disabled:opacity-50 flex items-center justify-center gap-2"
+              className="w-full bg-[#A9212A] hover:bg-[#8E1B22] text-white font-bold py-4 rounded-xl text-sm tracking-wide shadow-sm transition-all disabled:opacity-50 flex items-center justify-center gap-2 cursor-pointer"
             >
               {loading ? (
                 <>

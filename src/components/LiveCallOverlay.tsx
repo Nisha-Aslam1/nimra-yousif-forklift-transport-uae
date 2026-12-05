@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import type { Socket } from 'socket.io-client';
 import {
+  Phone,
   PhoneOff,
   Mic,
   MicOff,
@@ -42,7 +43,7 @@ export const LiveCallOverlay: React.FC<LiveCallOverlayProps> = ({
   visitorName
 }) => {
   const { lang } = useLanguage();
-  const { settings } = useSiteSettings();
+  const { settings, telHref } = useSiteSettings();
   const isAr = lang === 'ar';
 
   const [callStatus, setCallStatusState] = useState<CallStatus>('initializing');
@@ -355,9 +356,25 @@ export const LiveCallOverlay: React.FC<LiveCallOverlayProps> = ({
       };
 
       pc.ontrack = (e) => {
-        if (remoteAudioRef.current && e.streams[0]) {
-          remoteAudioRef.current.srcObject = e.streams[0];
+        if (remoteAudioRef.current) {
+          const remoteStream =
+            e.streams && e.streams[0] ? e.streams[0] : new MediaStream([e.track]);
+          remoteAudioRef.current.srcObject = remoteStream;
           remoteAudioRef.current.play().catch(() => {});
+        }
+      };
+
+      pc.oniceconnectionstatechange = () => {
+        const iceState = pc.iceConnectionState;
+        if (iceState === 'connected' || iceState === 'completed') {
+          transitionToConnected();
+        } else if (iceState === 'failed') {
+          setCallStatus('error');
+          setErrorMessage(
+            isAr
+              ? 'فشل الاتصال الصوتي. تحقق من الشبكة وحاول مجدداً.'
+              : 'Audio connection failed. Please check your network and try again.'
+          );
         }
       };
 
@@ -470,6 +487,7 @@ export const LiveCallOverlay: React.FC<LiveCallOverlayProps> = ({
     if (peerConnectionRef.current) {
       peerConnectionRef.current.onicecandidate = null;
       peerConnectionRef.current.ontrack = null;
+      peerConnectionRef.current.oniceconnectionstatechange = null;
       peerConnectionRef.current.onconnectionstatechange = null;
       peerConnectionRef.current.close();
       peerConnectionRef.current = null;
@@ -585,9 +603,18 @@ export const LiveCallOverlay: React.FC<LiveCallOverlayProps> = ({
         )}
 
         {errorMessage && (
-          <div className="bg-red-950/80 border border-red-700/60 text-red-200 text-xs px-3 py-2 rounded-xl flex items-center gap-2 max-w-xs mx-auto">
-            <AlertCircle className="w-4 h-4 shrink-0 text-red-400" />
-            <span>{errorMessage}</span>
+          <div className="bg-red-950/80 border border-red-700/60 text-red-200 text-xs px-3 py-2.5 rounded-xl space-y-2 max-w-xs mx-auto">
+            <div className="flex items-center gap-2">
+              <AlertCircle className="w-4 h-4 shrink-0 text-red-400" />
+              <span>{errorMessage}</span>
+            </div>
+            <a
+              href={telHref}
+              className="inline-flex items-center gap-1.5 bg-white/10 hover:bg-white/20 text-amber-300 font-semibold px-3 py-1.5 rounded-lg text-[11px] transition-colors"
+            >
+              <Phone className="w-3.5 h-3.5" />
+              <span>{isAr ? `اتصال مباشر: ${settings.phone}` : `Direct Call: ${settings.phone}`}</span>
+            </a>
           </div>
         )}
       </div>
